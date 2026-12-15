@@ -1,0 +1,15 @@
+# .NET build and test output
+[Bb]in/
+[Oo]bj/
+[Tt]est[Rr]esults/
+[Aa]rtifacts/
+
+# Visual Studio per-user settings and cache
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Temporary WPF build projects
+*_wpftmp.csproj
