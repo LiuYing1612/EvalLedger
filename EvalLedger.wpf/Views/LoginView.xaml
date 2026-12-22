@@ -1,0 +1,68 @@
+<UserControl x:Class="EvalLedger.wpf.Views.LoginView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="{DynamicResource EvalLedger.Brush.login-paper}">
+    <UserControl.Resources>
+        <ControlTemplate x:Key="LoginInput" TargetType="Control">
+            <Border x:Name="Field" Background="{DynamicResource EvalLedger.Brush.login-input}" BorderBrush="{DynamicResource EvalLedger.Brush.login-edge}" BorderThickness="1" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Field" Property="BorderBrush" Value="{DynamicResource EvalLedger.Brush.login-accent}"/></Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+    </UserControl.Resources>
+    <Grid x:Name="Layout" Margin="16">
+        <Grid.ColumnDefinitions><ColumnDefinition x:Name="CoverColumn" Width="1.08*"/><ColumnDefinition x:Name="FormColumn"/></Grid.ColumnDefinitions>
+        <Grid.RowDefinitions><RowDefinition x:Name="CoverRow"/><RowDefinition x:Name="FormRow" Height="0"/></Grid.RowDefinitions>
+        <Border x:Name="Cover" Background="{DynamicResource EvalLedger.Brush.login-cover}" CornerRadius="12" Padding="48" ClipToBounds="True">
+            <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+                <Image x:Name="Print" Source="../UI/wpf/login-print.png" Grid.Row="1" Stretch="Uniform" AutomationProperties.Name="评测工作区封面"/>
+                <StackPanel><StackPanel Orientation="Horizontal"><Image Source="../UI/assets/brand.png" Width="25" Height="23"/><TextBlock Text="模型评测工作区" Foreground="#EFF5E7" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center"/></StackPanel>
+                    <Border x:Name="CoverRule" Height="1" Background="#467066" Margin="0,16,0,18"/>
+                    <TextBlock x:Name="Product" Text="EvalLedger" FontSize="76" Foreground="#EFF5E7" FontWeight="SemiBold"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+        <Grid x:Name="NarrowArt" Visibility="Collapsed" IsHitTestVisible="False">
+            <Image Source="../UI/wpf/login-print.png" Stretch="Uniform" HorizontalAlignment="Right" VerticalAlignment="Center" Width="211" Height="141" Margin="0,0,-33,-15" Opacity=".55"/>
+        </Grid>
+        <ScrollViewer x:Name="FormHost" Grid.Column="1" VerticalAlignment="Center" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <Grid x:Name="FormInset" Margin="20,18"><StackPanel MaxWidth="404">
+                <TextBlock Text="登录工作区" FontSize="36" FontWeight="Bold" Foreground="{DynamicResource EvalLedger.Brush.login-ink}" Margin="0,0,0,26"/>
+                <Label Content="账号" Target="{Binding ElementName=Account}" FontWeight="SemiBold" Padding="0,0,0,8" Foreground="{DynamicResource EvalLedger.Brush.login-ink}"/>
+                <Grid><TextBox Template="{StaticResource LoginInput}" FontSize="15" Padding="14,0" x:Name="Account" Text="{Binding Account,UpdateSourceTrigger=PropertyChanged}" Height="48" AutomationProperties.Name="账号"/>
+                    <TextBlock IsHitTestVisible="False" VerticalAlignment="Center" Margin="14,0" Foreground="{DynamicResource EvalLedger.Brush.login-muted}" Text="请输入账号">
+                        <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Account}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                    </TextBlock></Grid>
+                <Label Content="密码" Target="{Binding ElementName=Secret}" FontWeight="SemiBold" Padding="0,18,0,8" Foreground="{DynamicResource EvalLedger.Brush.login-ink}"/>
+                <Grid><PasswordBox Template="{StaticResource LoginInput}" FontSize="15" x:Name="Secret" Height="48" Padding="14,0,62,0" PasswordChanged="PasswordChanged" AutomationProperties.Name="密码"/>
+                    <TextBox Template="{StaticResource LoginInput}" FontSize="15" x:Name="Revealed" Height="48" Padding="14,0,62,0" Visibility="Collapsed" Text="{Binding Password,UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="可见密码"/>
+                    <TextBlock IsHitTestVisible="False" Text="请输入密码" VerticalAlignment="Center" Margin="14,0" Foreground="{DynamicResource EvalLedger.Brush.login-muted}">
+                        <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Password}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                    </TextBlock>
+                    <Button x:Name="Reveal" Content="显示" Click="TogglePassword" HorizontalAlignment="Right" Margin="3" BorderThickness="0" Background="Transparent" AutomationProperties.Name="显示密码"/>
+                </Grid>
+                <TextBlock Text="{Binding Error}" Foreground="{DynamicResource EvalLedger.Brush.danger}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive">
+                    <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding Error}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                </TextBlock>
+                <Button HorizontalContentAlignment="Stretch" FontSize="16" FontWeight="SemiBold" Command="{Binding Submit}" Height="48" Margin="0,20,0,24" IsDefault="True" AutomationProperties.Name="登录" Background="{DynamicResource EvalLedger.Brush.login-accent}" Foreground="{DynamicResource EvalLedger.Brush.login-on-accent}"><Grid><TextBlock Text="登录" HorizontalAlignment="Center"/><Path Data="{DynamicResource EvalLedger.Icon.chevron-right}" Width="7" Height="13" Stretch="Fill" StrokeThickness="1.5" Stroke="{DynamicResource EvalLedger.Brush.login-on-accent}" HorizontalAlignment="Right" Margin="0,0,9,0"/></Grid></Button>
+                <Border BorderBrush="{DynamicResource EvalLedger.Brush.login-rule}" BorderThickness="0,1,0,0" Padding="0,13,0,0">
+                    <Expander x:Name="Demo" Header="查看演示账号">
+                        <Expander.Template><ControlTemplate TargetType="Expander"><StackPanel>
+                            <ToggleButton Cursor="Hand" FocusVisualStyle="{DynamicResource Ring}" HorizontalContentAlignment="Stretch" IsChecked="{Binding IsExpanded,RelativeSource={RelativeSource TemplatedParent},Mode=TwoWay}">
+                                <ToggleButton.Template><ControlTemplate TargetType="ToggleButton"><Border Background="Transparent" Padding="0,8"><DockPanel>
+                                    <Path x:Name="Arrow" DockPanel.Dock="Right" Data="{DynamicResource EvalLedger.Icon.chevron-down}" Stroke="{DynamicResource EvalLedger.Brush.login-muted}" StrokeThickness="1.5" Width="12" Height="6" Stretch="Fill" VerticalAlignment="Center"/>
+                                    <TextBlock Text="查看演示账号" FontSize="13" Foreground="{DynamicResource EvalLedger.Brush.login-muted}"/>
+                                </DockPanel></Border><ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="Arrow" Property="LayoutTransform"><Setter.Value><RotateTransform Angle="180"/></Setter.Value></Setter></Trigger></ControlTemplate.Triggers></ControlTemplate></ToggleButton.Template>
+                            </ToggleButton>
+                            <ContentPresenter x:Name="Details" Visibility="Collapsed"/>
+                        </StackPanel><ControlTemplate.Triggers><Trigger Property="IsExpanded" Value="True"><Setter TargetName="Details" Property="Visibility" Value="Visible"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Expander.Template><TextBlock Text="{Binding DemoHint}" Margin="20,8,0,0" Foreground="{DynamicResource EvalLedger.Brush.login-muted}"/></Expander>
+                </Border>
+            </StackPanel></Grid>
+        </ScrollViewer>
+        <Button x:Name="Theme" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Top" Width="36" Height="36" Margin="16" Padding="7" Click="ThemeClicked" ToolTip="切换浅深色" AutomationProperties.Name="切换浅深色">
+            <Button.Template><ControlTemplate TargetType="Button"><Border CornerRadius="20" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border></ControlTemplate></Button.Template>
+        </Button>
+    </Grid>
+</UserControl>

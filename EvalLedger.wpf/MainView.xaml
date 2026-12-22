@@ -1,0 +1,11 @@
+﻿<Window x:Class="EvalLedger.wpf.MainView"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:EvalLedger.wpf"
+        mc:Ignorable="d"
+        Style="{StaticResource {x:Type Window}}" Title="EvalLedger · 模型评测工作区" Width="1440" Height="900" MinWidth="340" MinHeight="410"
+        WindowStartupLocation="CenterScreen" TextOptions.TextFormattingMode="Display">
+    <ContentControl x:Name="Surface" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+</Window>

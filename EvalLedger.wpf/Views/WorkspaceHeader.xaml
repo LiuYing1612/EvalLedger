@@ -1,0 +1,24 @@
+<UserControl x:Class="EvalLedger.wpf.Views.WorkspaceHeader"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Border Background="{DynamicResource EvalLedger.Brush.bar}" BorderBrush="{DynamicResource EvalLedger.Brush.border}" BorderThickness="0,0,0,1" Padding="16,0">
+        <Grid>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Left">
+                <StackPanel x:Name="Brand" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Image Source="../UI/assets/brand.png" Width="25" Height="24"/>
+                    <TextBlock Text="EvalLedger" FontFamily="Segoe UI" FontWeight="Bold" FontSize="17" Margin="7,0,10,0"/>
+                    <Border Width="1" Background="{DynamicResource EvalLedger.Brush.border}" Margin="0,0,12,0"/>
+                </StackPanel>
+                <TextBlock x:Name="ProjectCaption" Text="项目" Foreground="{DynamicResource EvalLedger.Brush.muted}" FontSize="13" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                <ComboBox x:Name="ProjectPicker" DisplayMemberPath="Name" SelectedValuePath="Id" MinWidth="109" MaxWidth="200" MinHeight="29" FontSize="13" AutomationProperties.Name="当前项目"/>
+            </StackPanel>
+            <Button x:Name="Search" Width="314" MinHeight="29" Height="29" HorizontalContentAlignment="Stretch" HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.Name="查找工具">
+                <DockPanel>
+                    <TextBlock x:Name="Shortcut" DockPanel.Dock="Right" Text="Ctrl K" FontFamily="Consolas" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource EvalLedger.Brush.muted}"/>
+                    <ContentControl x:Name="SearchIcon" DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBlock Text="查找工具" VerticalAlignment="Center" Foreground="{DynamicResource EvalLedger.Brush.muted}"/>
+                </DockPanel>
+            </Button>
+            <Button x:Name="Theme" ToolTip="切换浅深色" AutomationProperties.Name="切换浅深色" HorizontalAlignment="Right" VerticalAlignment="Center" Padding="6" Width="32" Height="32" Background="Transparent" BorderThickness="0"/>
+        </Grid>
+    </Border>
+</UserControl>

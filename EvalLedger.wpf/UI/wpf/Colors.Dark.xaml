@@ -1,0 +1,55 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <SolidColorBrush x:Key="EvalLedger.Brush.bg" Color="#161A21" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.rail" Color="#14181E" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.bar" Color="#20252D" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.surface" Color="#1D222A" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.field" Color="#19212C" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.text" Color="#EDF1F5" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.muted" Color="#B2BECD" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.border" Color="#39434F" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.line" Color="#343D49" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.accent" Color="#83E3E8" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.on-accent" Color="#082B32" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.selected" Color="#25353B" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.hover" Color="#29323A" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.teal-tint" Color="#17343D" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.violet" Color="#C6B5FF" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.violet-tint" Color="#302B45" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.orange" Color="#F7C490" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.orange-tint" Color="#392D27" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.ring" Color="#9585C7" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.track" Color="#41414E" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.good" Color="#86DCBA" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.danger" Color="#FFAAA2" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.backdrop" Color="#9907090C" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.nav-paper" Color="#1B2427" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.nav-edge" Color="#344549" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.nav-ink" Color="#C2D0CD" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.nav-muted" Color="#9BAFAA" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.nav-wash" Color="#2B393A" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.nav-key" Color="#9BDFC9" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.nav-on-key" Color="#122F28" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.nav-mark" Color="#344E47" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.login-paper" Color="#19231F" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.login-input" Color="#1E2B25" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.login-ink" Color="#EFF4ED" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.login-muted" Color="#B5C7BA" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.login-edge" Color="#586D60" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.login-rule" Color="#36493E" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.login-accent" Color="#ADDBC1" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.login-on-accent" Color="#133527" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.login-tint" Color="#304238" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.login-cover" Color="#10362F" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.plot-score" Color="#70DACE" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.plot-batch" Color="#BAA6EA" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.plot-blank" Color="#EBBB78" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.plot-active" Color="#839BB4" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.wi-task" Color="#EFC474" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.wi-bug" Color="#F6A6AF" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.table-paper" Color="#1D222A" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.table-ink" Color="#B6D1FF" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.row-rule" Color="#343F4F" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.page-soft" Color="#252E3A" />
+  <SolidColorBrush x:Key="EvalLedger.Brush.diff-remove" Color="#392830"/>
+</ResourceDictionary>
