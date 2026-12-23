@@ -54,8 +54,13 @@ internal static class Program
             foreach (var child in Visuals<T>(VisualTreeHelper.GetChild(node, i)))
                 yield return child;
     }
-    private static T Named<T>(DependencyObject root, string name) where T : FrameworkElement =>
-        Visuals<T>(root).First(v => AutomationProperties.GetName(v) == name && v.IsVisible);
+    private static T Named<T>(DependencyObject root, string name) where T : FrameworkElement
+    {
+        if (root is FrameworkElement view) view.UpdateLayout();
+        return Visuals<T>(root).First(v => AutomationProperties.GetName(v) == name && v.IsVisible);
+    }
+    private static bool HasButton(Window window, string name) =>
+        Visuals<Button>(window).Any(b => b.IsVisible && AutomationProperties.GetName(b) == name);
     private static bool TextShown(DependencyObject root, string text) => Visuals<TextBlock>(root).Any(v => v.IsVisible && v.Text.Contains(text, StringComparison.Ordinal));
     private static void Click(Button button)
     {
@@ -190,8 +195,92 @@ internal static class Program
         await Wait(() => Equals(Named<Button>(window, "变更文件").Content, "变更文件  2") && TextShown(window, "1 项无法比较"), "filesystem index distinguishes changed and unreadable files");
         Check(Equals(Named<Button>(window, "全部文件").Content, "全部文件  4"), "actual directories count union of relative paths");
     }
+    private static async Task<Window> Modal(string title)
+    {
+        await Wait(() => Application.Current.Windows.OfType<Window>().Any(w => w.Title == title && w.IsLoaded && w.IsVisible), "open " + title);
+        return Application.Current.Windows.OfType<Window>().Single(w => w.Title == title);
+    }
+    private static async Task PersonalWindowFlows()
+    {
+        var personal = new LocalWorkspaceClient(Path.Combine(Folder,"ui-personal"));
+        var personalVm = new WorkspaceViewModel(personal,new LocalDocumentReader());
+        var personalWindow = new MainView(personalVm,Path.Combine(Folder,"ui-personal")) { ShowActivated = false, ShowInTaskbar = false, Opacity = 0 };
+        personalWindow.Show();
+        Check(Named<TextBox>(personalWindow,"账号").IsReadOnly && !Visuals<PasswordBox>(personalWindow).Any(v => v.IsVisible),
+            "default personal login shows the OS identity without a password field");
+        Click(Named<Button>(personalWindow,"登录"));
+        await Wait(() => personalVm.User != null && TextShown(personalWindow,"本机工作区"),"personal WPF shell opens an empty SQLite project");
+        Click(Named<Button>(personalWindow, "评测记录"));
+        await Wait(() => TextShown(personalWindow, "当前项目暂无评测记录") &&
+            HasButton(personalWindow, "导入快照"), "personal records page exposes offline import");
+        for (var capture = 0; capture < 2; capture++)
+        {
+            Click(Named<Button>(personalWindow, "＋ 登记快照"));
+            var register = await Modal("登记快照");
+            Named<TextBox>(register, "Batch Job ID").Text = "local-job-17";
+            Named<TextBox>(register, "任务总数").Text = "10";
+            Named<TextBox>(register, "已结束任务数").Text = capture == 0 ? "4" : "10";
+            if (capture == 1)
+            {
+                Named<TextBox>(register, "有效评分数").Text = "8";
+                Named<TextBox>(register, "通过数").Text = "6";
+            }
+            Click(Named<Button>(register, "保存"));
+            await Wait(() => !register.IsVisible && TextShown(personalWindow, "手工登记"), "manual snapshot opens persisted detail");
+            if (capture == 0)
+            {
+                Check(TextShown(personalWindow, "模型评分未记录"), "missing scores remain unknown");
+                Click(Named<Button>(personalWindow, "返回评测记录"));
+                await Wait(() => TextShown(personalWindow, "1 条"), "first snapshot listed");
+            }
+        }
+        Click(Named<Button>(personalWindow, "与上一份比较"));
+        var compare = await Modal("与上一份比较");
+        Check(TextShown(compare, "未记录  →  75.0%") && TextShown(compare, "40.0%  →  100.0%"), "compare two saved observations of the same job");
+        Click(Named<Button>(compare, "关闭"));
+        await Wait(() => !compare.IsVisible, "return from offline comparison");
+        Click(Named<Button>(personalWindow, "我负责的工作"));
+        await Wait(() => HasButton(personalWindow, "＋ 新建工作项"), "open offline work list");
+        Click(Named<Button>(personalWindow, "＋ 新建工作项"));
+        var edit = await Modal("新建工作项");
+        Named<TextBox>(edit, "标题").Text = "复查离线快照";
+        Click(Named<Button>(edit, "保存"));
+        await Wait(() => !edit.IsVisible && personalVm.Data.Work.Count == 1, "offline work created from WPF");
+        var grid = Visuals<DataGrid>(personalWindow).Single();
+        grid.SelectedIndex = 0;
+        Press(grid, Key.Enter, Keyboard.PreviewKeyDownEvent);
+        await Wait(() => TextShown(personalWindow, "工作描述"), "open offline work detail");
+        Click(Named<Button>(personalWindow, "＋ 记录进展"));
+        var progress = await Modal("记录进展");
+        Named<ComboBox>(progress, "状态").SelectedItem = "已完成";
+        Named<TextBox>(progress, "进展说明").Text = "已核对两份快照";
+        Click(Named<Button>(progress, "保存"));
+        await Wait(() => !progress.IsVisible && TextShown(personalWindow, "已核对两份快照"), "offline progress saved");
+        Click(Named<Button>(personalWindow, "项目知识库"));
+        await Wait(() => HasButton(personalWindow, "＋ 写心得"), "open offline knowledge");
+        Click(Named<Button>(personalWindow, "＋ 写心得"));
+        var note = await Modal("写心得");
+        Named<TextBox>(note, "标题").Text = "快照复核";
+        Named<TextBox>(note, "正文").Text = "检查评分分母并保留两个时点。";
+        Named<ComboBox>(note, "关联证据").SelectedValue = "snap:" + personalVm.Data.Snapshots[0].Id;
+        Click(Named<Button>(note, "保存"));
+        await Wait(() => !note.IsVisible && TextShown(personalWindow, "检查评分分母"), "offline note created with evidence");
+        var search = Named<TextBox>(personalWindow, "搜索标题或正文");
+        search.Text = "不存在的词";
+        await Wait(() => TextShown(personalWindow, "没有找到"), "offline knowledge no-match state");
+        search.Text = "评分分母";
+        await Wait(() => TextShown(personalWindow, "快照复核"), "find offline note by its body");
+        Click(Named<Button>(personalWindow, "我的账号"));
+        var account = await Modal("我的账号");
+        Click(Named<Button>(account, "工作区设置"));
+        await Wait(() => HasButton(personalWindow, "从备份恢复") && HasButton(personalWindow, "备份工作区"),
+            "offline backup and restore available from account settings");
+        personalWindow.Close();
+    }
     private static async Task Run()
     {
+        await LocalWorkspaceTests.Run(Folder, Check);
+        await PersonalWindowFlows();
         var adapter = new DemoWorkspaceClient(Folder);
         var files = new LocalDocumentReader();
         var window = new MainView(new WorkspaceViewModel(adapter, files), Folder) { Width = 1440, Height = 900, ShowActivated = false, ShowInTaskbar = false, Opacity = 0 };
@@ -326,11 +415,6 @@ internal static class Program
         await Wait(() => TextShown(window, "结束日期需晚于或等于开始日期。"), "invalid date range");
         await Go("我负责的工作");
         Click(Named<Button>(window, "＋ 新建工作项"));
-        async Task<Window> Modal(string title)
-        {
-            await Wait(() => Application.Current.Windows.OfType<Window>().Any(w => w.Title == title), "open " + title);
-            return Application.Current.Windows.OfType<Window>().Single(w => w.Title == title);
-        }
         var edit = await Modal("新建工作项");
         Click(Named<Button>(edit, "保存"));
         await Wait(() => TextShown(edit, "请填写标题。"), "work editor field validation");

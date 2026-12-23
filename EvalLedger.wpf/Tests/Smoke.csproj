@@ -6,5 +6,8 @@
         <Nullable>enable</Nullable>
         <ImplicitUsings>enable</ImplicitUsings>
     </PropertyGroup>
-    <ItemGroup><ProjectReference Include="../EvalLedger.wpf.csproj"/></ItemGroup>
+    <ItemGroup>
+        <Using Include="EvalLedger.Contracts" />
+        <ProjectReference Include="../EvalLedger.wpf.csproj"/>
+    </ItemGroup>
 </Project>

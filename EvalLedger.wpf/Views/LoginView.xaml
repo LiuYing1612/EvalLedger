@@ -35,14 +35,15 @@
                     <TextBlock IsHitTestVisible="False" VerticalAlignment="Center" Margin="14,0" Foreground="{DynamicResource EvalLedger.Brush.login-muted}" Text="请输入账号">
                         <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Account}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
                     </TextBlock></Grid>
-                <Label Content="密码" Target="{Binding ElementName=Secret}" FontWeight="SemiBold" Padding="0,18,0,8" Foreground="{DynamicResource EvalLedger.Brush.login-ink}"/>
-                <Grid><PasswordBox Template="{StaticResource LoginInput}" FontSize="15" x:Name="Secret" Height="48" Padding="14,0,62,0" PasswordChanged="PasswordChanged" AutomationProperties.Name="密码"/>
+                <Label x:Name="PasswordLabel" Content="密码" Target="{Binding ElementName=Secret}" FontWeight="SemiBold" Padding="0,18,0,8" Foreground="{DynamicResource EvalLedger.Brush.login-ink}"/>
+                <Grid x:Name="PasswordFields"><PasswordBox Template="{StaticResource LoginInput}" FontSize="15" x:Name="Secret" Height="48" Padding="14,0,62,0" PasswordChanged="PasswordChanged" AutomationProperties.Name="密码"/>
                     <TextBox Template="{StaticResource LoginInput}" FontSize="15" x:Name="Revealed" Height="48" Padding="14,0,62,0" Visibility="Collapsed" Text="{Binding Password,UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="可见密码"/>
                     <TextBlock IsHitTestVisible="False" Text="请输入密码" VerticalAlignment="Center" Margin="14,0" Foreground="{DynamicResource EvalLedger.Brush.login-muted}">
                         <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Password}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
                     </TextBlock>
                     <Button x:Name="Reveal" Content="显示" Click="TogglePassword" HorizontalAlignment="Right" Margin="3" BorderThickness="0" Background="Transparent" AutomationProperties.Name="显示密码"/>
                 </Grid>
+                <TextBlock x:Name="WindowsHint" Text="使用当前 Windows 账号进入本机工作区。" Visibility="Collapsed" Margin="0,12,0,0" Foreground="{DynamicResource EvalLedger.Brush.login-muted}"/>
                 <TextBlock Text="{Binding Error}" Foreground="{DynamicResource EvalLedger.Brush.danger}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive">
                     <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding Error}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
                 </TextBlock>

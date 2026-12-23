@@ -1,3 +1,7 @@
 <Solution>
+  <Project Path="Kernel.Net/Kernel.Net.csproj" />
+  <Project Path="Kernel.Wpf/Kernel.Wpf.csproj" />
+  <Project Path="EvalLedger.Contracts/EvalLedger.Contracts.csproj" />
+  <Project Path="EvalLedger.Local/EvalLedger.Local.csproj" />
   <Project Path="EvalLedger.wpf/EvalLedger.wpf.csproj" />
 </Solution>

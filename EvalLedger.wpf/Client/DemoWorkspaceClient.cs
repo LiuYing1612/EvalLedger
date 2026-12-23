@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace EvalLedger.wpf.Client;
 
-public sealed class DemoWorkspaceClient : IWorkspaceClient
+public sealed class DemoWorkspaceClient : IWorkspaceClient, IConnectedWorkspaceService
 {
     private sealed class Store
     {
@@ -43,6 +43,7 @@ public sealed class DemoWorkspaceClient : IWorkspaceClient
             foreach (var row in fixture.GetProperty("snapshots").EnumerateArray())
             {
                 var snapshot = row.Deserialize<Snapshot>(Json)!;
+                if (!row.TryGetProperty("collector", out _)) snapshot = snapshot with { Collector = "周宁" };
                 if ((snapshot.Profile == "hurl" ? "api" : "swe") == p.Id)
                     data.Snapshots.Add(snapshot);
             }

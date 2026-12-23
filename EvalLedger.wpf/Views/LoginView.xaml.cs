@@ -17,6 +17,12 @@ public partial class LoginView : UserControl
         SetThemeIcon();
         DataContext = model;
         Demo.Visibility = model.DemoHint == null ? Visibility.Collapsed : Visibility.Visible;
+        if (model.WindowsSignIn)
+        {
+            Account.IsReadOnly = true;
+            PasswordLabel.Visibility = PasswordFields.Visibility = Visibility.Collapsed;
+            WindowsHint.Visibility = Visibility.Visible;
+        }
         model.InvalidField += FocusInvalidField;
         SizeChanged += (_, _) => ArrangeLogin();
         Loaded += (_, _) => Account.Focus();

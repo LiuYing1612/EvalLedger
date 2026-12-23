@@ -95,7 +95,7 @@ public partial class MainView
         state.PropertyChanged += (_, e) => { if (e.PropertyName == "Selected") Chart(); };
         Chart();
         var recent = new BrowserTable("", ["评测", "采集时间", "通过 / 已评分", "通过率"], false, 0);
-        recent.SetRows(data.Snapshots.Take(6).Select(s => new TableRow(s.Id, [s.Title, s.At.ToString("MM-dd HH:mm:ss"), $"{s.Passed} / {s.Scored}", Snapshot.Rate(s.Passed, s.Scored)], () => OpenSnapshot(s.Id))));
+        recent.SetRows(data.Snapshots.Take(6).Select(s => new TableRow(s.Id, [s.Title, s.At.ToLocalTime().ToString("MM-dd HH:mm:ss"), s.ScoreCounts, s.ScoreRate], () => OpenSnapshot(s.Id))));
         var recentTitle = Ends(Text("最近快照", 19, "text", true), Link("全部记录   ›", () => Navigate("评测记录")));
         recentTitle.Margin = new Thickness(0, 0, 0, 7);
         var activity = FeedPanel(state);
@@ -306,12 +306,37 @@ public partial class MainView
         Refresh();
         return Section("工具目录", search, Scroll(cards));
     }
-    private FrameworkElement Settings() => Scroll(Stack(Section("工作区设置", Text(project.Name, 20, "text", true), Facts(("项目数据源", vm.SourceLabel), ("当前账号", identity!.Name)), Button("编辑项目配置", Configure)),
-        Section("外观", Bar(Button("浅色", () => SetTheme(false)), Button("深色", () => SetTheme(true))))));
+    private FrameworkElement Settings()
+    {
+        var details = Stack(Text(project.Name, 20, "text", true), Facts(("项目数据源", vm.SourceLabel), ("当前账号", identity!.Name)));
+        if (vm.PersonalClient == null) details.Children.Add(Button("编辑项目配置", Configure));
+        var content = Stack(Section("工作区设置", details));
+        if (vm.PersonalClient is { } files)
+            content.Children.Add(Section("本机工作区备份", Text("备份包含当前 Windows 账号的所有本机项目、工作记录、心得和快照。"),
+                Bar(Button("备份工作区", async () => await Guard(async () =>
+                {
+                    var save = new Microsoft.Win32.SaveFileDialog { Filter = "SQLite 备份 (*.sqlite)|*.sqlite", FileName = $"EvalLedger-{DateTime.Now:yyyyMMdd-HHmm}.sqlite" };
+                    if (save.ShowDialog(this) != true) return;
+                    await files.BackupAsync(save.FileName);
+                    Info("备份完成", save.FileName);
+                })), Button("从备份恢复", async () => await Guard(async () =>
+                {
+                    var open = new Microsoft.Win32.OpenFileDialog { Filter = "SQLite 备份 (*.sqlite)|*.sqlite" };
+                    if (open.ShowDialog(this) != true || MessageBox.Show(this, "将用所选备份替换当前账号所有本机项目的数据。继续恢复？",
+                        "恢复工作区", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+                    await files.RestoreAsync(open.FileName);
+                    await LeaveWorkspace();
+                    Info("恢复完成", "请重新进入本机工作区查看恢复的项目。");
+                })))));
+        content.Children.Add(Section("外观", Bar(Button("浅色", () => SetTheme(false)), Button("深色", () => SetTheme(true)))));
+        return Scroll(content);
+    }
     private FrameworkElement Workbench() => Scroll(Stack(Section("个人工作台", Image("assets/workbench-hero.png", 280, 150), Text(identity!.Name + " · " + project.Name)),
         Section("工作入口", Bar(Link("我负责的工作", () => Navigate("我负责的工作")), Link("项目知识库", () => Navigate("项目知识库")), Link("工具目录", () => Navigate("工具目录"))))));
     private FrameworkElement ModelCheck()
     {
+        if (vm.PersonalClient != null)
+            return Section("模型验证", Text("本机工作区尚未配置模型验证服务。"));
         var panel = Stack();
         void Render()
         {

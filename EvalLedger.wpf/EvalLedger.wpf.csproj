@@ -10,6 +10,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Using Include="EvalLedger.Contracts" />
+    <Using Include="Kernel.Wpf" />
+    <ProjectReference Include="../Kernel.Wpf/Kernel.Wpf.csproj" />
+    <PackageReference Include="Serilog.Sinks.File" Version="8.0.0" />
+    <ProjectReference Include="../EvalLedger.Local/EvalLedger.Local.csproj" />
     <None Remove=".gitignore" />
     <Resource Include="UI\**\*.png" />
     <EmbeddedResource Include="Client\DemoFixtures.json" />

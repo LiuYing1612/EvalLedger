@@ -63,16 +63,24 @@ public partial class TrendView : UserControl
         }
         for (int series = 0; series < 2; series++)
         {
-            var path = new Polyline { StrokeThickness = 2, IsHitTestVisible = false };
-            if (series == 1)
-                path.StrokeDashArray = new([4, 3]);
-            Paint(path, Shape.StrokeProperty, series == 0 ? "plot-score" : "plot-batch");
+            Polyline? path = null;
             for (int i = 0; i < model.Samples.Count; i++)
             {
                 var s = model.Samples[i];
+                if (series == 0 ? !s.Evaluation.ScoresAvailable || s.Scored == 0 : s.Total == 0)
+                {
+                    path = null;
+                    continue;
+                }
+                if (path == null)
+                {
+                    path = new Polyline { StrokeThickness = 2, IsHitTestVisible = false };
+                    if (series == 1) path.StrokeDashArray = new([4, 3]);
+                    Paint(path, Shape.StrokeProperty, series == 0 ? "plot-score" : "plot-batch");
+                    Plot.Children.Add(path);
+                }
                 path.Points.Add(new Point(X(i), series == 0 ? Y(s.Passed, s.Scored) : Y(s.Finished, s.Total)));
             }
-            Plot.Children.Add(path);
         }
         for (int i = 0; i < model.Samples.Count; i++)
         {
@@ -88,6 +96,7 @@ public partial class TrendView : UserControl
             }
             foreach (bool batch in new[] { true, false })
             {
+                if (batch ? s.Total == 0 : !s.Evaluation.ScoresAvailable || s.Scored == 0) continue;
                 var dot = new Ellipse { Width = 8, Height = 8, StrokeThickness = 1 };
                 Paint(dot, Shape.FillProperty, batch ? "plot-batch" : "plot-score");
                 Paint(dot, Shape.StrokeProperty, "surface");

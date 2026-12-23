@@ -12,7 +12,7 @@ public partial class MainView
 {
     private static void Bind(FrameworkElement target, DependencyProperty property, object source, string name, BindingMode mode = BindingMode.TwoWay) =>
         target.SetBinding(property, new Binding(name) { Source = source, Mode = mode, UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged });
-    private static string Time(DateTimeOffset? date) => date?.ToString("yyyy-MM-dd HH:mm") ?? "未记录";
+    private static string Time(DateTimeOffset? date) => date?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? "未记录";
     private static TextBox SearchBox(string label, object model, string property)
     {
         var box = Input(label);

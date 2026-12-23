@@ -57,7 +57,7 @@ public sealed class BrowseViewModel(ProjectData data)
                         yield return new(s.Id, [g.Key, string.Join(" / ", g.Select(m => m.Effort).Distinct()), date], "概览");
                     break;
                 case "评测结果":
-                    yield return new(s.Id, [s.Title, $"{s.Passed} / {s.Scored}", date], "概览");
+                    yield return new(s.Id, [s.Title, s.ScoreCounts, date], "概览");
                     break;
                 case "分析报告":
                     foreach (var a in s.Assets.Where(a => a.Key is "report" or "linked"))

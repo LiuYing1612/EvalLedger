@@ -15,7 +15,7 @@
         <WrapPanel Grid.Row="1" Margin="0,18,0,8" x:Name="Metrics">
             <StackPanel x:Name="ScoreMetric" MinWidth="165" Width="260">
                 <StackPanel Orientation="Horizontal"><Border Width="15" Height="3" Background="{DynamicResource EvalLedger.Brush.plot-score}" Margin="0,0,7,0"/><TextBlock Text="模型通过率" Style="{StaticResource Meta}"/></StackPanel>
-                <WrapPanel><TextBlock Text="{Binding ScoreRate}" Style="{StaticResource Number}"/><TextBlock Style="{StaticResource Meta}" VerticalAlignment="Bottom" Margin="8,0,0,7"><Run Text="{Binding Selected.Passed,Mode=OneWay}"/><Run Text=" / "/><Run Text="{Binding Selected.Scored,Mode=OneWay}"/><Run Text=" 组合通过"/></TextBlock></WrapPanel>
+                <WrapPanel><TextBlock Text="{Binding ScoreRate}" Style="{StaticResource Number}"/><TextBlock Style="{StaticResource Meta}" VerticalAlignment="Bottom" Margin="8,0,0,7"><Run Text="通过 / 已评分  "/><Run Text="{Binding Selected.ScoreCounts,Mode=OneWay}"/></TextBlock></WrapPanel>
             </StackPanel>
             <StackPanel>
                 <StackPanel Orientation="Horizontal"><Line X1="0" X2="16" Stroke="{DynamicResource EvalLedger.Brush.plot-batch}" StrokeThickness="3" StrokeDashArray="2 1" VerticalAlignment="Center" Margin="0,0,7,0"/><TextBlock Text="Batch 完成率" Style="{StaticResource Meta}"/></StackPanel>

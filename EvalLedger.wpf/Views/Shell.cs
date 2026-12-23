@@ -43,7 +43,9 @@ public partial class MainView
         ("首页","activity","工作区"),("我负责的工作","panels-top-left","工作区"),("项目知识库","files","工作区"),
         ("评测记录","file-clock","模型评测"),("数据集","files","模型评测"),("模型","box","模型评测"),("评测结果","activity","模型评测"),
         ("分析报告","file-text","模型评测"),("深度分析报告","git-compare-arrows","模型评测"),("文档对比","git-compare-arrows","已固定")];
-    private static readonly string[] More = ["工具目录", "工作区设置", "个人工作台", "模型验证"];
+    private string[] More => vm.PersonalClient == null
+        ? ["工具目录", "工作区设置", "个人工作台", "模型验证"]
+        : ["工具目录", "工作区设置", "个人工作台"];
     private void InitializeWorkspace()
     {
         SetTheme(preferences.Dark, false);
@@ -385,9 +387,18 @@ public partial class MainView
         Command("创建项目", () => EditProject(null));
         Command("工具目录", () => Navigate("工具目录"));
         Command("工作区设置", () => Navigate("工作区设置"));
-        Command("退出登录", async () => await Guard(async () => { ++projectRequest; await vm.SignOutAsync(); history.Clear(); body.Content = null; projectPicker.SelectionChanged -= ProjectChanged; ShowLogin(); }));
+        Command("退出登录", async () => await Guard(LeaveWorkspace));
         dialog = new(this, "我的账号", items);
         dialog.ShowDialog();
+    }
+    private async Task LeaveWorkspace()
+    {
+        ++projectRequest;
+        await vm.SignOutAsync();
+        history.Clear();
+        body.Content = null;
+        projectPicker.SelectionChanged -= ProjectChanged;
+        ShowLogin();
     }
     private void EditProject(Project? current)
     {
@@ -444,7 +455,7 @@ public partial class MainView
             "我负责的工作" => "任务 缺陷 跟进",
             "文档对比" => "文件 目录 文本 差异",
             "项目知识库" => "心得 经验",
-            "工作区设置" => "配置 主题",
+            "工作区设置" => "配置 主题 备份 恢复",
             _ => ""
         };
         return (name + words).Contains(term.Trim(), StringComparison.OrdinalIgnoreCase);

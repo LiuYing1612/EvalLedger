@@ -30,16 +30,43 @@ public partial class MainView
         Bind(from, DatePicker.SelectedDateProperty, filter, "From");
         Bind(to, DatePicker.SelectedDateProperty, filter, "To");
         var count = Text("", 13, "muted");
-        var tools = Bar(Button("项目配置", Configure), Button("同步摘要", async () => await Guard(async () =>
+        var tools = Bar();
+        if (vm.PersonalClient != null)
         {
-            var result = await vm.SyncAsync();
-            Info("同步摘要", $"{vm.SourceLabel}\n已共享 {result.Shared} 份 · 待同步 {result.Pending} 份\n本次更新 {result.Updated} 份。");
-        })), Button("＋ 采集快照", Capture, true));
+            tools.Children.Add(Button("导入快照", async () => await Guard(async () =>
+            {
+                var picker = new Microsoft.Win32.OpenFileDialog { Filter = "EvalLedger 快照 (*.json)|*.json", Title = "导入本项目的快照" };
+                if (picker.ShowDialog(this) != true) return;
+                var saved = await vm.ImportAsync(picker.FileName);
+                resume?.Invoke();
+                OpenSnapshot(saved.Id);
+            })));
+            tools.Children.Add(Button("＋ 登记快照", RegisterSnapshot, true));
+        }
+        else
+        {
+            tools.Children.Add(Button("项目配置", Configure));
+            tools.Children.Add(Button("同步摘要", async () => await Guard(async () =>
+            {
+                var result = await vm.SyncAsync();
+                Info("同步摘要", $"{vm.SourceLabel}\n已共享 {result.Shared} 份 · 待同步 {result.Pending} 份\n本次更新 {result.Updated} 份。");
+            })));
+            tools.Children.Add(Button("＋ 采集快照", Capture, true));
+        }
         var top = Toolbar(Bar(Text("评测记录  ", 27, "text", true), count), tools, 560);
         top.Margin = new Thickness(0, 14, 0, 20);
         query.Width = 320;
         query.HorizontalAlignment = HorizontalAlignment.Left;
-        var filters = Toolbar(query, Bar(basis, from, Text(" 至 "), to, Link("清除筛选", filter.Reset)), 980);
+        TextBox Clock(string label, string property)
+        {
+            var box = Input(label);
+            box.Width = 64;
+            box.MinWidth = 0;
+            box.ToolTip = label + "（HH:mm，可留空）";
+            Bind(box, TextBox.TextProperty, filter, property);
+            return box;
+        }
+        var filters = Toolbar(query, Bar(basis, from, Clock("开始时间","FromTime"), Text(" 至 "), to, Clock("结束时间","ToTime"), Link("清除筛选", filter.Reset)), 1100);
         filters.Margin = new Thickness(12, 6, 12, 6);
         filters.SizeChanged += (_, _) => query.Width = Math.Min(340, Math.Max(140, filters.ActualWidth));
         void Refresh()
@@ -48,12 +75,67 @@ public partial class MainView
             count.Text = rows.Count == data.Snapshots.Count ? $"{rows.Count} 条" : $"{rows.Count} / {data.Snapshots.Count} 条";
             table.SetRows(rows.Select(s => new TableRow(s.Id,
             [s.Id, s.Evaluation.Dataset, string.Join("、", s.Evaluation.Models.Select(m => m.Model).Distinct()), string.Join(" / ", s.Evaluation.Models.Select(m => m.Effort).Distinct()), s.Evaluation.Evaluator ?? "未记录", Time(s.Evaluation.EvaluatedAt), s.Collector, Time(s.At)], () => OpenSnapshot(s.Id))),
-            filter.Invalid ? "结束日期需晚于或等于开始日期。" : data.Snapshots.Count == 0 ? "当前项目暂无评测记录，可采集第一份快照。" : "没有符合筛选条件的评测记录。");
+            filter.RangeError ?? (data.Snapshots.Count == 0 ? "当前项目暂无评测记录。" : "没有符合筛选条件的评测记录。"));
         }
         filter.PropertyChanged += (_, e) => { if (e.PropertyName == "Rows") Refresh(); };
         Refresh();
         resume = Refresh;
         return Above(top, Card(Above(filters, table), 1));
+    }
+    private void RegisterSnapshot()
+    {
+        var job = Input("Batch Job ID");
+        var dataset = Input("数据集");
+        var model = Input("模型");
+        var total = Input("任务总数");
+        var finished = Input("已结束任务数");
+        var scored = Input("有效评分数");
+        var passed = Input("通过数");
+        var datasetPath = Input("数据集地址");
+        var resultPath = Input("结果集地址");
+        var reportPath = Input("报告地址");
+        var dialog = new DialogWindow(this, "登记快照", Stack(
+            Field("Batch Job ID", job), Field("数据集（选填）", dataset), Field("模型（选填）", model),
+            Field("任务总数", total), Field("已结束任务数", finished),
+            Text("已有评分时填写以下两项。", 13, "muted"), Field("有效评分数", scored), Field("通过数", passed),
+            Field("数据集地址（HTTPS，选填）", datasetPath), Field("结果集地址（HTTPS，选填）", resultPath),
+            Field("报告地址（HTTPS，选填）", reportPath)));
+        var id = Guid.NewGuid().ToString("N");
+        DateTimeOffset? at = null;
+        Snapshot? saved = null;
+        static int Count(TextBox box, string label) =>
+            int.TryParse(box.Text.Trim(), out var n) && n >= 0 ? n : throw new ArgumentException(label + "须为非负整数。");
+        dialog.Submit("保存", async () =>
+        {
+            var jobId = Require(job, "请输入 Batch Job ID。");
+            var tasks = Count(total, "任务总数");
+            var ended = Count(finished, "已结束任务数");
+            if (ended > tasks) throw new ArgumentException("已结束任务数不能超过任务总数。");
+            var hasScores = !string.IsNullOrWhiteSpace(scored.Text) || !string.IsNullOrWhiteSpace(passed.Text);
+            var valid = hasScores ? Count(scored, "有效评分数") : 0;
+            var pass = hasScores ? Count(passed, "通过数") : 0;
+            if (pass > valid) throw new ArgumentException("通过数不能超过有效评分数。");
+            if (valid > ended) throw new ArgumentException("有效评分数不能超过已结束任务数。");
+            var modelName = model.Text.Trim();
+            Score[] models = modelName.Length == 0 ? [] :
+                [new(modelName, "未记录", hasScores ? pass : null, hasScores ? valid - pass : null, null, null, null, null, false, null)];
+            var evaluation = new Evaluation(string.IsNullOrWhiteSpace(dataset.Text) ? "未记录" : dataset.Text.Trim(),
+                null, null, models, new()
+                {
+                    ["id"] = JsonSerializer.SerializeToElement(jobId),
+                    ["source"] = JsonSerializer.SerializeToElement("手工登记")
+                }, [], ScoresAvailable: hasScores);
+            var assets = new List<Asset>();
+            foreach (var (key, label, box) in new[] { ("dataset", "数据集", datasetPath), ("result", "结果集", resultPath), ("report", "报告", reportPath) })
+                if (!string.IsNullOrWhiteSpace(box.Text)) assets.Add(new Asset(key, label, box.Text.Trim(), null));
+            at ??= DateTimeOffset.Now;
+            saved = await vm.SaveSnapshotAsync(new Snapshot(id, "", jobId, at.Value, pass, valid, ended, tasks, evaluation, assets));
+        });
+        if (dialog.ShowDialog() == true && saved != null)
+        {
+            resume?.Invoke();
+            OpenSnapshot(saved.Id);
+        }
     }
     private void Capture()
     {
@@ -80,7 +162,7 @@ public partial class MainView
         var form = Stack(Text(vm.SourceLabel + " · 项目配置", 13, "muted"));
         foreach (var (key, fallback) in new[] { ("Batch 账号", "eval-demo"), ("存储账号", "example"), ("容器", "evaluations"), ("团队目录", "team/snapshots") })
         {
-            var input = Input(key, data.Configuration.GetValueOrDefault(key, vm.LoginHint != null ? fallback : ""));
+            var input = Input(key, data.Configuration.GetValueOrDefault(key, fallback));
             fields[key] = input;
             form.Children.Add(Field(key, input));
         }
@@ -117,14 +199,24 @@ public partial class MainView
             var s = data.Snapshots.Single(x => x.Id == id);
             var e = s.Evaluation;
             var previous = data.Snapshots.SkipWhile(x => x.Id != id).Skip(1).FirstOrDefault(x => x.JobId == s.JobId);
-            var compare = Button("与上一份比较", () => { if (previous != null) Info("与上一份比较", previous.Id + "  →  " + s.Id + "\n\n模型通过率   " + Snapshot.Rate(previous.Passed, previous.Scored) + "  →  " + Snapshot.Rate(s.Passed, s.Scored) + "\nBatch 完成率   " + Snapshot.Rate(previous.Finished, previous.Total) + "  →  " + Snapshot.Rate(s.Finished, s.Total)); });
+            var compare = Button("与上一份比较", () => { if (previous != null) Info("与上一份比较", previous.Id + "  →  " + s.Id + "\n\n模型通过率   " + previous.ScoreRate + "  →  " + s.ScoreRate + "\nBatch 完成率   " + Snapshot.Rate(previous.Finished, previous.Total) + "  →  " + Snapshot.Rate(s.Finished, s.Total)); });
             compare.IsEnabled = previous != null;
             var tabs = Bar();
-            foreach (var name in new[] { "概览", "关联产物", "共享状态" })
+            var tabNames = new List<string> { "概览" };
+            if (e.Tasks != null) tabNames.Add("任务明细");
+            tabNames.Add("关联产物");
+            if (vm.PersonalClient == null) tabNames.Add("共享状态");
+            foreach (var name in tabNames)
                 tabs.Children.Add(Tab(name, () => { tab = name; Refresh(); }, name == tab));
             tabs.Margin = new Thickness(0, 14, 0, 0);
             var content = Stack(Ends(Stack(Text("评测记录详情 · " + vm.SourceLabel, 12, "muted"), Text(s.Title, 23, "text", true)), compare),
                 Text($"评测人  {e.Evaluator ?? "未记录"}    评测时间  {Time(e.EvaluatedAt)}    采集人  {s.Collector}    采集时间  {Time(s.At)}", 13, "muted"), tabs);
+            if (vm.PersonalClient is { } files)
+                content.Children.Add(Link("导出原始快照", async () => await Guard(async () =>
+                {
+                    var picker = new Microsoft.Win32.SaveFileDialog { Filter = "EvalLedger 快照 (*.json)|*.json", FileName = "snapshot.json" };
+                    if (picker.ShowDialog(this) == true) await files.ExportAsync(project.Id, id, picker.FileName);
+                })));
             if (tab == "概览")
             {
                 content.Children.Add(Section("记录与数据集", Facts(("评测记录 ID", s.Id), ("数据集", e.Dataset), ("数据集路径", s.Assets.Find(a => a.Key == "dataset")?.Path), ("评测结果集路径", s.Assets.Find(a => a.Key == "result")?.Path))));
@@ -133,7 +225,8 @@ public partial class MainView
                 scores.GridView.ColumnHeaderHeight = 32;
                 string N(object? value) => value?.ToString() ?? "未记录";
                 scores.SetRows(e.Models.Select(m => new TableRow(m.Model + m.Effort, [m.Model, m.Effort + (m.Cancelled ? " · 取消" : ""), N(m.Pass), N(m.Fail), N(m.Infra), N(m.Unknown), m.CleanRate == null ? "未记录" : m.CleanRate + "%", N(m.Account)])));
-                content.Children.Add(Section("模型评分", Text($"模型通过率  {Snapshot.Rate(s.Passed, s.Scored)}  ({s.Passed} / {s.Scored} 有效评分)    Batch 已结束  {s.Finished} / {s.Total}    已结束未评分  {s.Finished - s.Scored}"), scores, Text("clean rate 取评分报告原值。", 12, "muted")));
+                string scoring = e.ScoresAvailable ? $"模型通过率  {Snapshot.Rate(s.Passed, s.Scored)}  ({s.Passed} / {s.Scored} 有效评分)    已结束未评分  {Math.Max(0,s.Finished - s.Scored)}" : "模型评分未记录";
+                content.Children.Add(Section("模型评分", Text($"{scoring}    Batch 已结束  {s.Finished} / {s.Total}"), scores, Text("clean rate 取评分报告原值。", 12, "muted")));
                 FrameworkElement Values(Dictionary<string, JsonElement> dict, params (string, string)[] names) => Facts(names.Select(pair => (pair.Item1, (object?)dict.GetValueOrDefault(pair.Item2).ToString())).ToArray());
                 var job = Section("评测 Job", Values(e.Job, ("Batch Job ID", "id"), ("Run ID", "run"), ("Batch 账号", "batchAccount"), ("Batch 池", "pool"), ("任务并发数", "concurrency"), ("Batch 重试次数", "retries"), ("重新排队次数", "requeues"), ("发起入口", "source"), ("显式提交入参", "submitted")));
                 var environment = Section("评测环境", Values(e.Environment, ("Skill", "skill"), ("Skill 版本", "skillVersion"), ("执行 CLI", "cli"), ("CLI 版本", "cliVersion"), ("Harbor 版本", "harborVersion"), ("运行环境", "runtime"), ("Python 版本", "python")));
@@ -155,12 +248,24 @@ public partial class MainView
                 };
                 content.Children.Add(pair);
             }
+            else if (tab == "任务明细" && e.Tasks != null)
+            {
+                var tasks = new BrowserTable("Batch 任务", ["Task ID","状态","节点","退出码","重试","重新排队","失败原因"], false) { Height = 420 };
+                tasks.SetRows(e.Tasks.Select(t => new TableRow(t.Id, [t.Id,t.State,t.Node ?? "未记录",t.ExitCode?.ToString() ?? "未记录",
+                    t.Retries?.ToString() ?? "未记录", t.Requeues?.ToString() ?? "未记录", t.FailureCode ?? "—"],
+                    () => Info(t.Id, $"开始  {Time(t.Started)}\n结束  {Time(t.Ended)}\n" + string.Join("\n", t.Settings.Select(x => x.Key + "  " + x.Value))))));
+                content.Children.Add(tasks);
+            }
             else if (tab == "关联产物")
             {
                 foreach (var a in s.Assets)
-                    content.Children.Add(Section(a.Label, Text(a.Path, 14, "accent"), Text("最后修改  " + Time(a.At), 12, "muted"), Text(a.Status, 12, "danger"),
-                    Bar(Link("复制路径", async () => await Guard(() => { Clipboard.SetText(a.Path); return Task.CompletedTask; })), Link("查看" + a.Label, async () => await Guard(async () =>
-                        Info(a.Label + " · " + vm.SourceLabel, await vm.PreviewAsync(id, a.Path)))))));
+                {
+                    var actions = Bar(Link("复制路径", async () => await Guard(() => { Clipboard.SetText(a.Path); return Task.CompletedTask; })));
+                    if (vm.PersonalClient == null)
+                        actions.Children.Add(Link("查看" + a.Label, async () => await Guard(async () =>
+                            Info(a.Label + " · " + vm.SourceLabel, await vm.PreviewAsync(id, a.Path)))));
+                    content.Children.Add(Section(a.Label, Text(a.Path, 14, "accent"), Text("最后修改  " + Time(a.At), 12, "muted"), Text(a.Status, 12, "danger"), actions));
+                }
                 content.Children.Add(Button("关联产物", () =>
                 {
                     var label = Input("名称");
@@ -173,9 +278,9 @@ public partial class MainView
             }
             else
             {
-                var share = Button(s.Share == "待同步" ? "重试共享" : "登记共享", async () => await Guard(async () => { await vm.ShareAsync(id); Refresh(); }), true);
+                var share = Button(s.Share == "待同步" ? "重试共享" : "登记共享", async () => await Guard(async () => { try { await vm.ShareAsync(id); } finally { Refresh(); } }), true);
                 share.IsEnabled = s.Share is "仅本地" or "待同步";
-                content.Children.Add(Section("共享状态", Text(s.Share + " · " + vm.SourceLabel), Facts(("快照标识", s.Id), ("团队目录", data.Configuration.GetValueOrDefault("团队目录", "team/snapshots"))), share));
+                content.Children.Add(Section("共享状态", Text(s.Share + " · " + vm.SourceLabel), Facts(("快照标识", s.Id), ("团队目录", data.Configuration.GetValueOrDefault("团队目录"))), share));
             }
             foreach (var section in content.Children.OfType<Border>())
             {

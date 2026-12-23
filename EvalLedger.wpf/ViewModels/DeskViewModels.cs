@@ -73,6 +73,17 @@ public sealed class RecordsViewModel(WorkspaceViewModel workspace) : Observable
 {
     private string term = "", basis = "采集时间";
     private DateTime? from, to;
+    private string fromTime = "", toTime = "";
+    public string FromTime
+    {
+        get => fromTime;
+        set { if (Set(ref fromTime, value)) Refresh(); }
+    }
+    public string ToTime
+    {
+        get => toTime;
+        set { if (Set(ref toTime, value)) Refresh(); }
+    }
     public string Term
     {
         get => term; set
@@ -105,7 +116,30 @@ public sealed class RecordsViewModel(WorkspaceViewModel workspace) : Observable
                 Refresh();
         }
     }
-    public bool Invalid => From > To;
+    private static bool Boundary(DateTime? date, string clock, bool end, out DateTime? value)
+    {
+        value = date?.Date;
+        if (string.IsNullOrWhiteSpace(clock))
+        {
+            if (end && value.HasValue) value = value.Value.Date.Add(TimeOnly.MaxValue.ToTimeSpan());
+            return true;
+        }
+        if (value == null || !TimeOnly.TryParseExact(clock.Trim(), ["H:mm","HH:mm"], System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.None, out var time)) return false;
+        value = value.Value.Add(time.ToTimeSpan());
+        if (end) value = value.Value.AddTicks(TimeSpan.TicksPerMinute - 1);
+        return true;
+    }
+    public string? RangeError
+    {
+        get
+        {
+            if (!Boundary(From,FromTime,false,out var start) || !Boundary(To,ToTime,true,out var end))
+                return "请选择日期并按 HH:mm 填写时间。";
+            return start > end ? "结束日期需晚于或等于开始日期。" : null;
+        }
+    }
+    public bool Invalid => RangeError != null;
     public IEnumerable<Snapshot> Rows => workspace.Data.Snapshots.Where(s =>
     {
         IEnumerable<DateTimeOffset?> dates = Basis switch
@@ -114,8 +148,9 @@ public sealed class RecordsViewModel(WorkspaceViewModel workspace) : Observable
             "Blob 最后修改时间" => s.Assets.Select(a => a.At),
             _ => [s.At]
         };
-        var matches = From == null && To == null || dates.Any(d => d.HasValue && (From == null || d.Value.Date >= From) && (To == null || d.Value.Date <= To));
-        return matches && !Invalid && string.Join(" ", s.Id, s.Title, s.JobId, s.Evaluation.Dataset, s.Evaluation.Evaluator, s.Collector,
+        if (!Boundary(From,FromTime,false,out var start) || !Boundary(To,ToTime,true,out var end) || start > end) return false;
+        var matches = start == null && end == null || dates.Any(d => d.HasValue && (start == null || d.Value.LocalDateTime >= start) && (end == null || d.Value.LocalDateTime <= end));
+        return matches && string.Join(" ", s.Id, s.Title, s.JobId, s.Evaluation.Dataset, s.Evaluation.Evaluator, s.Collector,
             string.Join(" ", s.Evaluation.Models.Select(m => m.Model))).Contains(Term.Trim(), StringComparison.OrdinalIgnoreCase);
     }).OrderByDescending(s => s.At);
     public void Reset()
@@ -124,11 +159,17 @@ public sealed class RecordsViewModel(WorkspaceViewModel workspace) : Observable
         Basis = "采集时间";
         From = null;
         To = null;
+        FromTime = ToTime = "";
     }
     public void Refresh() => Changed(nameof(Rows));
 }
 public sealed class DeskEditorViewModel : Observable
 {
+    private readonly string draftId = Guid.NewGuid().ToString("N");
+    private readonly DateTimeOffset openedAt = DateTimeOffset.Now;
+    private string? lastWorkRequest;
+    private Update? lastUpdate;
+    private DateTimeOffset? editedAt;
     public string Title { get; set; } = "";
     public string Body { get; set; } = "";
     public string Evidence { get; set; } = "";
@@ -148,7 +189,7 @@ public sealed class DeskEditorViewModel : Observable
         else
             Required(Title, "标题");
         var who = vm.User!.Name;
-        var item = current ?? new WorkItem(Guid.NewGuid().ToString("N"), 0, "task", 0, "", "", who, who, "", []);
+        var item = current ?? new WorkItem(draftId, 0, "task", 0, "", "", who, who, "", []);
         if (!progress)
             item = item with
             {
@@ -173,22 +214,29 @@ public sealed class DeskEditorViewModel : Observable
             Change("优先级", WorkListViewModel.Priorities[current.Priority], WorkListViewModel.Priorities[item.Priority]);
         }
         var description = progress ? Progress.Trim() : current == null ? "登记工作项" : changes.Count > 0 ? string.Join("\n", changes) : "保存工作项";
-        var update = new Update(DateTimeOffset.Now, progress ? Array.IndexOf(WorkListViewModel.Stages, Stage) : current?.Latest.Status ?? 0, description, who, progress || current == null ? "progress" : "edit");
-        return await vm.SaveWorkAsync(item, update);
+        var state = progress ? Array.IndexOf(WorkListViewModel.Stages, Stage) : current?.Latest.Status ?? 0;
+        var kind = progress || current == null ? "progress" : "edit";
+        var payload = System.Text.Json.JsonSerializer.Serialize(new { item, state, description, kind });
+        if (lastWorkRequest != payload)
+        {
+            lastWorkRequest = payload;
+            lastUpdate = new Update(DateTimeOffset.Now,state,description,who,kind,Guid.NewGuid().ToString("N"));
+        }
+        return await vm.SaveWorkAsync(item, lastUpdate!);
     }
     public async Task<Note> SaveNote(WorkspaceViewModel vm, Note? current)
     {
         Required(Title, "标题");
         Required(Body, "正文");
-        var now = DateTimeOffset.Now;
+        editedAt ??= DateTimeOffset.Now;
         var who = vm.User!.Name;
-        var item = current ?? new Note(Guid.NewGuid().ToString("N"), "", "", who, now, "");
+        var item = current ?? new Note(draftId, "", "", who, openedAt, "");
         return await vm.SaveNoteAsync(item with
         {
             Title = Title.Trim(),
             Body = Body.Trim(),
             Ref = Evidence,
-            UpdatedAt = current == null ? null : now,
+            UpdatedAt = current == null ? null : editedAt,
             UpdatedBy = current == null ? null : who
         });
     }

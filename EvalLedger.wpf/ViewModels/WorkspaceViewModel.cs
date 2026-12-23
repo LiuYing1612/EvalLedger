@@ -1,56 +1,7 @@
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
-using System.Windows.Input;
 using EvalLedger.wpf.Client;
 
 namespace EvalLedger.wpf.ViewModels;
 
-public abstract class Observable : INotifyPropertyChanged
-{
-    public event PropertyChangedEventHandler? PropertyChanged;
-    protected void Changed([CallerMemberName] string? property = null) => PropertyChanged?.Invoke(this, new(property));
-    protected bool Set<T>(ref T field, T value, [CallerMemberName] string? property = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-            return false;
-        field = value;
-        Changed(property);
-        return true;
-    }
-}
-public sealed class Command(Action<object?> execute) : ICommand
-{
-    public bool CanExecute(object? parameter) => true;
-    public void Execute(object? parameter) => execute(parameter);
-    public event EventHandler? CanExecuteChanged { add { } remove { } }
-}
-public sealed class AsyncCommand(Func<Task> execute, Action<Exception> failed) : Observable, ICommand
-{
-    public bool Busy
-    {
-        get; private set;
-    }
-    public event EventHandler? CanExecuteChanged;
-    public bool CanExecute(object? parameter) => !Busy;
-    public async void Execute(object? parameter)
-    {
-        if (Busy)
-            return;
-        Busy = true;
-        Notify();
-        try
-        {
-            await execute();
-        }
-        catch (Exception e) { failed(e); }
-        finally { Busy = false; Notify(); }
-    }
-    private void Notify()
-    {
-        Changed(nameof(Busy));
-        CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-    }
-}
 public sealed class LoginViewModel : Observable
 {
     private string account = "", password = "", error = "";
@@ -75,9 +26,12 @@ public sealed class LoginViewModel : Observable
     {
         get;
     }
+    public bool WindowsSignIn { get; }
     public LoginViewModel(WorkspaceViewModel workspace, Func<string> preferredProject)
     {
         DemoHint = workspace.LoginHint == null ? null : workspace.SourceLabel + "\n" + workspace.LoginHint;
+        WindowsSignIn = workspace.PersonalClient != null;
+        if (WindowsSignIn) Account = workspace.PersonalClient!.WindowsAccount;
         Submit = new(async () =>
         {
             Error = "";
@@ -86,7 +40,7 @@ public sealed class LoginViewModel : Observable
                 Fail("请输入账号。", "账号");
                 return;
             }
-            if (Password.Length == 0)
+            if (!WindowsSignIn && Password.Length == 0)
             {
                 Fail("请输入密码。", "密码");
                 return;
@@ -118,6 +72,22 @@ public sealed class WorkspaceViewModel(IWorkspaceClient client, IDocumentReader 
     public ProjectData Data { get; private set; } = new();
     public string SourceLabel => client.SourceLabel;
     public string? LoginHint => client.LoginHint;
+    public IPersonalWorkspaceClient? PersonalClient => client as IPersonalWorkspaceClient;
+    private IConnectedWorkspaceService Connected => client as IConnectedWorkspaceService ?? throw new InvalidOperationException("此操作需要在线数据源。");
+    public async Task<Snapshot> SaveSnapshotAsync(Snapshot snapshot)
+    {
+        var project = Current.Id;
+        var saved = await PersonalClient!.SaveSnapshotAsync(project,snapshot);
+        await Reload(project);
+        return saved;
+    }
+    public async Task<Snapshot> ImportAsync(string file)
+    {
+        var project = Current.Id;
+        var saved = await PersonalClient!.ImportAsync(project, file);
+        await Reload(project);
+        return saved;
+    }
     public string Module
     {
         get => module; private set => Set(ref module, value);
@@ -206,7 +176,7 @@ public sealed class WorkspaceViewModel(IWorkspaceClient client, IDocumentReader 
     public async Task<Snapshot> CaptureAsync(string job)
     {
         string id = Current.Id;
-        var saved = await client.CaptureAsync(id, job);
+        var saved = await Connected.CaptureAsync(id, job);
         await Reload(id);
         return saved;
     }
@@ -219,27 +189,26 @@ public sealed class WorkspaceViewModel(IWorkspaceClient client, IDocumentReader 
     public async Task ShareAsync(string snapshot)
     {
         string id = Current.Id;
-        await client.ShareAsync(id, snapshot);
-        await Reload(id);
+        try { await Connected.ShareAsync(id, snapshot); }
+        finally { await Reload(id); }
     }
     public async Task<SyncSummary> SyncAsync()
     {
         string id = Current.Id;
-        var summary = await client.SyncAsync(id);
-        await Reload(id);
-        return summary;
+        try { return await Connected.SyncAsync(id); }
+        finally { await Reload(id); }
     }
-    public Task<string> PreviewAsync(string snapshot, string path) => client.PreviewAssetAsync(Current.Id, snapshot, path);
+    public Task<string> PreviewAsync(string snapshot, string path) => Connected.PreviewAssetAsync(Current.Id, snapshot, path);
     public async Task ConfigureAsync(Dictionary<string, string> fields)
     {
         string id = Current.Id;
-        await client.ConfigureAsync(id, fields);
+        await Connected.ConfigureAsync(id, fields);
         await Reload(id);
     }
     public async Task ValidateModelAsync()
     {
         string id = Current.Id;
-        await client.ValidateModelAsync(id);
+        await Connected.ValidateModelAsync(id);
         await Reload(id);
     }
 }
