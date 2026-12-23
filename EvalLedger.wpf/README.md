@@ -28,5 +28,5 @@
 
 从本目录运行 `dotnet run --project Tests/Smoke.csproj -c Release -- "<截图目录>" --visual` 可复现十张交付图对应的界面。桌面内容区为 1440 × 900，窄屏登录为 390 × 844。该模式还检查卡片位置、表格宽度、进展摘要、目录筛选和临时文本编辑。
 
-原始资源和交互清单在项目根目录下的 `doc/02_designer/EvalLedger-前端交付-v1.0.1`。图标授权随输出复制到 `UI/assets/icon-licenses.txt`。
+原始资源和交互清单见 EvalLedger.Doc 仓库的[前端交付 v1.0.1](https://github.com/LiuYing1612/EvalLedger.Doc/tree/main/02_designer/EvalLedger-前端交付-v1.0.1)。图标授权随输出复制到 `UI/assets/icon-licenses.txt`。
 
