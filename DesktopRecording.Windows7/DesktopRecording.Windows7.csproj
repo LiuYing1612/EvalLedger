@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Description>Windows 7 SP1 desktop recording with GDI, WASAPI and Media Foundation.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Windows.Forms" />
+    <ProjectReference Include="../DesktopRecording.Contracts/DesktopRecording.Contracts.csproj" />
+    <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
+    <Compile Include="../DesktopRecording.Windows/AudioEndpoint.cs" Link="AudioEndpoint.cs" />
+    <InternalsVisibleTo Include="DesktopRecording.Windows7.Tests" />
+    <Content Include="../DesktopRecording.Windows/NAudio-LICENSE.txt" Link="licenses/NAudio-LICENSE.txt" TargetPath="licenses/NAudio-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" Pack="true" PackagePath="contentFiles/any/any/licenses/" PackageCopyToOutput="true" />
+  </ItemGroup>
+</Project>

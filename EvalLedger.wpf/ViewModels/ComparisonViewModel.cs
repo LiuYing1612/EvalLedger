@@ -16,9 +16,9 @@ public sealed record DiffLine(int? LeftNumber, string? Left, int? RightNumber, s
         int common = Math.Min(value.Length, other.Length), start = 0, end = 0;
         while (start < common && value[start] == other[start])
             start++;
-        while (end < common - start && value[^(end + 1)] == other[^(end + 1)])
+        while (end < common - start && value[value.Length - end - 1] == other[other.Length - end - 1])
             end++;
-        return (value[..start], value[start..(value.Length - end)], value[(value.Length - end)..]);
+        return (value.Substring(0, start), value.Substring(start, value.Length - start - end), value.Substring(value.Length - end));
     }
     public string LeftBefore => Parts(true).Before;
     public string LeftChange => Parts(true).Marked;
@@ -235,7 +235,7 @@ public sealed class ComparisonViewModel(IDocumentReader reader, DocumentSource? 
                     continue;
                 var parts = n.Relative.Split('/');
                 string parent = "";
-                foreach (var p in parts.SkipLast(1))
+                foreach (var p in parts.Take(parts.Length - 1))
                 {
                     parent = parent == "" ? p : parent + "/" + p;
                     Expanded[i].Add(parent);
@@ -281,7 +281,7 @@ public sealed class ComparisonViewModel(IDocumentReader reader, DocumentSource? 
     // Align on the nearest common line in a bounded window so large, unrelated files stay responsive.
     public static List<DiffLine> Diff(string? left, string? right, CancellationToken token = default)
     {
-        static string[] Split(string? s) => string.IsNullOrEmpty(s) ? [] : s.ReplaceLineEndings("\n").Split('\n');
+        static string[] Split(string? s) => s is { Length: > 0 } ? s.ReplaceLineEndings("\n").Split('\n') : [];
         var a = Split(left);
         var b = Split(right);
         var rows = new List<DiffLine>();

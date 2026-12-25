@@ -12,10 +12,10 @@
             </ControlTemplate.Triggers>
         </ControlTemplate>
     </UserControl.Resources>
-    <Grid x:Name="Layout" Margin="16">
+    <Grid>
         <Grid.ColumnDefinitions><ColumnDefinition x:Name="CoverColumn" Width="1.08*"/><ColumnDefinition x:Name="FormColumn"/></Grid.ColumnDefinitions>
         <Grid.RowDefinitions><RowDefinition x:Name="CoverRow"/><RowDefinition x:Name="FormRow" Height="0"/></Grid.RowDefinitions>
-        <Border x:Name="Cover" Background="{DynamicResource EvalLedger.Brush.login-cover}" CornerRadius="12" Padding="48" ClipToBounds="True">
+        <Border x:Name="Cover" Background="{DynamicResource EvalLedger.Brush.login-cover}" Padding="48" ClipToBounds="True" MouseLeftButtonDown="DragWindow">
             <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
                 <Image x:Name="Print" Source="../UI/wpf/login-print.png" Grid.Row="1" Stretch="Uniform" AutomationProperties.Name="评测工作区封面"/>
                 <StackPanel><StackPanel Orientation="Horizontal"><Image Source="../UI/assets/brand.png" Width="25" Height="23"/><TextBlock Text="模型评测工作区" Foreground="#EFF5E7" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center"/></StackPanel>
@@ -24,7 +24,7 @@
                 </StackPanel>
             </Grid>
         </Border>
-        <Grid x:Name="NarrowArt" Visibility="Collapsed" IsHitTestVisible="False">
+        <Grid x:Name="NarrowArt" Visibility="Collapsed" IsHitTestVisible="False" ClipToBounds="True">
             <Image Source="../UI/wpf/login-print.png" Stretch="Uniform" HorizontalAlignment="Right" VerticalAlignment="Center" Width="211" Height="141" Margin="0,0,-33,-15" Opacity=".55"/>
         </Grid>
         <ScrollViewer x:Name="FormHost" Grid.Column="1" VerticalAlignment="Center" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">

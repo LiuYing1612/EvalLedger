@@ -57,14 +57,14 @@ internal sealed class DirectoryTreePane : TreeView
     {
         var label = node.Relative.Length == 0 ? Path.GetFileName(source!.Path.TrimEnd('\\', '/')) : node.Name;
         var fileLabel = Text(label, 12);
-        fileLabel.FontFamily = new System.Windows.Media.FontFamily("Consolas, Microsoft YaHei UI");
+        fileLabel.FontFamily = new System.Windows.Media.FontFamily("Consolas, Microsoft YaHei UI, Microsoft YaHei");
         fileLabel.Margin = new Thickness(5, 0, 0, 0);
         fileLabel.TextWrapping = TextWrapping.NoWrap;
         fileLabel.TextTrimming = TextTrimming.CharacterEllipsis;
         var head = new DockPanel();
         head.Children.Add(Icon(node.Directory ? "folder" : "file-text", 14, "muted"));
         var state = node.Directory ? "" : model.FileIndex?.State(node.Relative);
-        if (!string.IsNullOrEmpty(state) && state != "相同")
+        if (state is { Length: > 0 } && state != "相同")
         {
             var tag = Text(state, 10, state == "已修改" ? "orange" : "muted");
             var badge = Card(tag, 2);

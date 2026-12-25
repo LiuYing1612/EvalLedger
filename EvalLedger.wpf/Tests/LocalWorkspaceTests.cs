@@ -56,7 +56,7 @@ internal static class LocalWorkspaceTests
         var snapshot = new Snapshot("saved-1", "", "历史作业", DateTimeOffset.UtcNow, 9, 11, 13, 13,
             new Evaluation("数据集", null, null, [], new() { ["id"] = JsonSerializer.SerializeToElement("job-one") }, []), assets, vm.User.Name);
         var file = Path.Combine(folder, "snapshot.json");
-        await File.WriteAllTextAsync(file, JsonSerializer.Serialize(new SqliteWorkspace.SnapshotFile(1, project, snapshot)));
+        File.WriteAllText(file, JsonSerializer.Serialize(new SqliteWorkspace.SnapshotFile(1, project, snapshot)));
         await vm.ImportAsync(file);
         await vm.ImportAsync(file);
         try
@@ -76,7 +76,7 @@ internal static class LocalWorkspaceTests
             throw new Exception("unrelated project snapshot accepted");
         }
         catch (InvalidDataException) { check(vm.Data.Snapshots.Count == 0, "import checks project before writing"); }
-        await File.WriteAllTextAsync(file,JsonSerializer.Serialize(new SqliteWorkspace.SnapshotFile(1,dateProject.Id,older)));
+        File.WriteAllText(file,JsonSerializer.Serialize(new SqliteWorkspace.SnapshotFile(1,dateProject.Id,older)));
         await vm.ImportAsync(file);
         var filter = new RecordsViewModel(vm) { Basis = "Blob 最后修改时间", From = previousDay, To = previousDay, FromTime = "16:00", ToTime = "17:00" };
         check(filter.Rows.Count() == 1, "Blob last modified matches local hour window");
@@ -89,7 +89,7 @@ internal static class LocalWorkspaceTests
         await vm.AttachAsync(snapshot.Id, new Asset("linked", "后续报告", "https://example.blob.core.windows.net/a/later", null));
         var exported = Path.Combine(folder, "export.json");
         await local.ExportAsync(project, snapshot.Id, exported);
-        var original = JsonSerializer.Deserialize<SqliteWorkspace.SnapshotFile>(await File.ReadAllTextAsync(exported), new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+        var original = JsonSerializer.Deserialize<SqliteWorkspace.SnapshotFile>(File.ReadAllText(exported), new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
         check(vm.Data.Snapshots.Count == 1 && original.Snapshot.Assets.Count == 1 && vm.Data.Snapshots[0].Assets.Count == 2,
             "duplicate imports and later evidence preserve point-in-time export");
         var backup = Path.Combine(folder, "backup.sqlite");

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../DesktopRecording.Wpf/DesktopRecording.Wpf.csproj" />
+    <ProjectReference Include="../DesktopRecording.Windows/DesktopRecording.Windows.csproj" />
+    <Compile Include="../Tests.Shared/BackgroundDesktop.cs" Link="BackgroundDesktop.cs" />
+  </ItemGroup>
+</Project>

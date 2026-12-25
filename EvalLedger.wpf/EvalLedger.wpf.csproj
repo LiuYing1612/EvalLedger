@@ -2,22 +2,34 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <TargetFramework Condition="'$(BuildWindows7)' != 'true'">net10.0-windows10.0.19041.0</TargetFramework>
+    <TargetFramework Condition="'$(BuildWindows7)' == 'true'">net48</TargetFramework>
+    <LangVersion>14.0</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
     <DefaultItemExcludes>$(DefaultItemExcludes);Tests/**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
     <Using Include="EvalLedger.Contracts" />
     <Using Include="Kernel.Wpf" />
+    <InternalsVisibleTo Include="Smoke" />
     <ProjectReference Include="../Kernel.Wpf/Kernel.Wpf.csproj" />
     <PackageReference Include="Serilog.Sinks.File" Version="8.0.0" />
+    <ProjectReference Include="../DesktopRecording.Windows/DesktopRecording.Windows.csproj" Condition="'$(TargetFramework)' != 'net48'" />
+    <ProjectReference Include="../DesktopRecording.Windows7/DesktopRecording.Windows7.csproj" Condition="'$(TargetFramework)' == 'net48'" />
+    <ProjectReference Include="../DesktopRecording.Wpf/DesktopRecording.Wpf.csproj" />
     <ProjectReference Include="../EvalLedger.Local/EvalLedger.Local.csproj" />
     <None Remove=".gitignore" />
     <Resource Include="UI\**\*.png" />
     <EmbeddedResource Include="Client\DemoFixtures.json" />
     <Content Include="UI\assets\icon-licenses.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <Compile Include="../Kernel.Net/IsExternalInit.cs" Link="IsExternalInit.cs" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Web" />
   </ItemGroup>
 </Project>

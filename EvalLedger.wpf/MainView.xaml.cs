@@ -13,6 +13,7 @@ namespace EvalLedger.wpf
             preferences = Client.Preferences.Load(settingsFolder);
             InitializeComponent();
             DataContext = vm;
+            InitializeRecorder(settingsFolder);
             InitializeWorkspace();
         }
     }

@@ -12,20 +12,33 @@ public sealed class BoardLayoutViewModel
         ["activity"] = "项目动态"
     };
     private static readonly TileBox[] Defaults = [new("trend",0,0,.75,432),new("distribution",.757,0,.243,432),
-        new("recent",0,444,.75,284),new("activity",.757,444,.243,210)];
+        new("recent",0,444,.75,284),new("activity",.757,444,.243,284)];
     private TileBox[] saved;
     private TileBox[]? draft;
     public BoardLayoutViewModel(TileBox[]? savedLayout)
     {
-        saved = (savedLayout ?? Defaults).Where(t => Titles.ContainsKey(t.Key) && double.IsFinite(t.X + t.Y + t.W + t.H))
-            .DistinctBy(t => t.Key).Select(t => Clamp(t)).ToArray();
+        IsCustom = savedLayout != null;
+        saved = (savedLayout ?? Defaults).Where(t => Titles.ContainsKey(t.Key) && LayoutMath.IsFinite(t.X + t.Y + t.W + t.H))
+            .GroupBy(t => t.Key).Select(group => Clamp(group.First())).ToArray();
     }
     public IReadOnlyList<TileBox> Tiles => draft ?? saved;
     public bool Editing => draft != null;
+    public bool IsCustom { get; private set; }
+    public void FitDefault(double viewportHeight)
+    {
+        if (Editing || IsCustom || viewportHeight <= 0)
+            return;
+        const double gap = 12;
+        double usable = LayoutMath.Clamp(viewportHeight - gap, 610, 1800);
+        double upper = Math.Min(900, Math.Round(usable * .6));
+        saved = Defaults.Select(t => t.Y == 0 ? t with { H = upper } :
+            t with { Y = upper + gap, H = usable - upper }).ToArray();
+    }
     public void Begin() => draft ??= saved.ToArray();
     public TileBox[] Save()
     {
         saved = draft ?? saved;
+        IsCustom = true;
         draft = null;
         return saved.ToArray();
     }
@@ -83,13 +96,13 @@ public sealed class BoardLayoutViewModel
     }
     private static TileBox Clamp(TileBox t)
     {
-        double width = Math.Clamp(t.W, .16, 1);
+        double width = LayoutMath.Clamp(t.W, .16, 1);
         return t with
         {
-            X = Math.Clamp(t.X, 0, 1 - width),
+            X = LayoutMath.Clamp(t.X, 0, 1 - width),
             Y = Math.Max(0, t.Y),
             W = width,
-            H = Math.Clamp(t.H, 160, 900)
+            H = LayoutMath.Clamp(t.H, 160, 900)
         };
     }
 }

@@ -218,7 +218,7 @@ internal static class Ui
             key.Margin = new Thickness(0, 5, 18, 5);
             Grid.SetRow(key, row);
             grid.Children.Add(key);
-            var field = Text(string.IsNullOrEmpty(value?.ToString()) ? "未记录" : value.ToString()!, 13);
+            var field = Text(value?.ToString() is { Length: > 0 } display ? display : "未记录", 13);
             Grid.SetRow(field, row);
             Grid.SetColumn(field, 1);
             grid.Children.Add(field);

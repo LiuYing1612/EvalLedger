@@ -36,6 +36,19 @@ public partial class MainView
         var state = new HomeViewModel(data, id => OpenSnapshot(id));
         if (!boards.TryGetValue(project.Id, out var layout))
             boards[project.Id] = layout = new(preferences.Boards.GetValueOrDefault(project.Id));
+        bool showStart = vm.PersonalClient != null && state.Selected == null && !state.Multiple &&
+                         !state.Feed.Any() && !layout.IsCustom;
+        if (showStart && !layout.Editing)
+        {
+            editHome = () =>
+            {
+                layout.FitDefault(body.ActualHeight);
+                layout.Begin();
+                body.Content = Home();
+            };
+            return new ProjectStartView(new ProjectStartViewModel(vm, RegisterSnapshot, ImportSnapshot,
+                error => Info("导入未完成", error.Message)));
+        }
         var board = new Canvas { VerticalAlignment = VerticalAlignment.Top };
         var editor = Bar();
         var scroller = Scroll(board);
@@ -95,53 +108,61 @@ public partial class MainView
         state.PropertyChanged += (_, e) => { if (e.PropertyName == "Selected") Chart(); };
         Chart();
         var recent = new BrowserTable("", ["评测", "采集时间", "通过 / 已评分", "通过率"], false, 0);
+        recent.FormatColumn(1, 1.25, 130);
         recent.SetRows(data.Snapshots.Take(6).Select(s => new TableRow(s.Id, [s.Title, s.At.ToLocalTime().ToString("MM-dd HH:mm:ss"), s.ScoreCounts, s.ScoreRate], () => OpenSnapshot(s.Id))));
         var recentTitle = Ends(Text("最近快照", 19, "text", true), Link("全部记录   ›", () => Navigate("评测记录")));
         recentTitle.Margin = new Thickness(0, 0, 0, 7);
         var activity = FeedPanel(state);
         var widgets = new Dictionary<string, FrameworkElement> { { "trend", trendHost }, { "distribution", distHost }, { "recent", Above(recentTitle, recent) }, { "activity", activity } };
+        double BoardWidth() => Math.Max(100, board.ActualWidth);
+        void ArrangeCards(bool keepExtent = false)
+        {
+            double width = BoardWidth();
+            bool narrow = width < 750 && !layout.Editing;
+            layout.FitDefault(narrow ? 728 : scroller.ViewportHeight);
+            double bottom = 0;
+            for (int i = 0; i < board.Children.Count; i++)
+            {
+                var tile = layout.Tiles[i];
+                var card = (Border)board.Children[i];
+                double x = narrow ? 0 : tile.X * width;
+                double y = narrow ? bottom : tile.Y;
+                card.Width = narrow ? width : Math.Max(100, Math.Min(width - x, width * tile.W) - 3);
+                card.Height = tile.H;
+                Canvas.SetLeft(card, x);
+                Canvas.SetTop(card, y);
+                bottom = Math.Max(bottom, y + tile.H + 6);
+            }
+            var height = Math.Max(0, bottom - 6);
+            board.Height = keepExtent ? Math.Max(board.Height, height) : height;
+        }
         void PaintBoard()
         {
             foreach (var old in board.Children.OfType<Border>())
-            if (old.Child is DockPanel dp)
-                dp.Children.Clear();
+                if (old.Child is DockPanel dp)
+                    dp.Children.Clear();
             board.Children.Clear();
             editor.Children.Clear();
-            double width = Math.Max(100, board.ActualWidth);
-            bool narrow = width < 750 && !layout.Editing;
             if (layout.Editing)
             {
                 editor.Children.Add(Text("编辑首页布局", 15, "text", true));
                 editor.Children.Add(Button("钉入卡片", () => Pin()));
                 editor.Children.Add(Button("保存布局", () => { preferences.Boards[project.Id] = layout.Save(); SavePrefs(); PaintBoard(); }, true));
-                editor.Children.Add(Button("撤销", () => { layout.Cancel(); PaintBoard(); }));
+                editor.Children.Add(Button("撤销", () => { layout.Cancel(); if (showStart) body.Content = Home(); else PaintBoard(); }));
             }
             else if (layout.Tiles.Count == 0)
                 editor.Children.Add(Button("钉入第一张卡片", () => Pin()));
             editor.Visibility = editor.Children.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
-            double bottom = 0;
             for (int i = 0; i < layout.Tiles.Count; i++)
             {
                 int index = i;
                 var tile = layout.Tiles[i];
                 var host = new DockPanel();
                 var card = Card(host, tile.Key is "trend" or "recent" ? 20 : 12);
-                void Position()
-                {
-                    var t = layout.Tiles[index];
-                    double x = narrow ? 0 : t.X * width;
-                    double y = narrow ? bottom : t.Y;
-                    card.Width = narrow ? width : Math.Max(100, Math.Min(width - x, width * t.W) - 3);
-                    card.Height = t.H;
-                    Canvas.SetLeft(card, x);
-                    Canvas.SetTop(card, y);
-                }
                 void Adjust(bool resize, double dx, double dy)
                 {
-                    layout.Adjust(index, resize, dx, dy, width, Mouse.LeftButton == MouseButtonState.Pressed && !Keyboard.Modifiers.HasFlag(ModifierKeys.Alt));
-                    Position();
-                    var next = layout.Tiles[index];
-                    board.Height = Math.Max(board.Height, next.Y + next.H + 4);
+                    layout.Adjust(index, resize, dx, dy, BoardWidth(), Mouse.LeftButton == MouseButtonState.Pressed && !Keyboard.Modifiers.HasFlag(ModifierKeys.Alt));
+                    ArrangeCards(keepExtent: true);
                 }
                 if (layout.Editing)
                 {
@@ -155,17 +176,15 @@ public partial class MainView
                         handles.Children.Add(Text(tip, 11));
                         handles.Children.Add(grip);
                     }
-                    handles.Children.Add(Link("位置与大小", () => EditSize(index, width)));
+                    handles.Children.Add(Link("位置与大小", () => EditSize(index, BoardWidth())));
                     handles.Children.Add(Link("移除", () => { layout.Remove(tile.Key); PaintBoard(); }));
                     DockPanel.SetDock(handles, Dock.Top);
                     host.Children.Add(handles);
                 }
                 host.Children.Add(widgets[tile.Key]);
                 board.Children.Add(card);
-                Position();
-                bottom = Math.Max(bottom, Canvas.GetTop(card) + card.Height + 6);
             }
-            board.Height = bottom;
+            ArrangeCards();
         }
         void Pin(Point? position = null)
         {
@@ -188,7 +207,7 @@ public partial class MainView
             {
                 for (int i = 0; i < inputs.Length; i++)
                 {
-                    if (!double.TryParse(inputs[i].Text, out values[i]) || !double.IsFinite(values[i]))
+                    if (!double.TryParse(inputs[i].Text, out values[i]) || !LayoutMath.IsFinite(values[i]))
                     {
                         inputs[i].Focus();
                         throw new ArgumentException("请输入有效数值。");
@@ -209,7 +228,13 @@ public partial class MainView
         board.Background = Brushes.Transparent;
         board.MouseLeftButtonUp += (_, e) => { if (layout.Editing && e.OriginalSource == board) Pin(e.GetPosition(board)); };
         editHome = () => { layout.Begin(); PaintBoard(); };
-        board.SizeChanged += (_, e) => { if (e.WidthChanged) PaintBoard(); };
+        board.SizeChanged += (_, e) => { if (e.WidthChanged) ArrangeCards(); };
+        scroller.ScrollChanged += (_, e) =>
+        {
+            if (e.OriginalSource == scroller && e.ViewportHeightChange != 0 && !layout.Editing && !layout.IsCustom)
+                ArrangeCards();
+        };
+        PaintBoard();
         return root;
     }
     private FrameworkElement FeedPanel(HomeViewModel model)

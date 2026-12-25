@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using EvalLedger.wpf.ViewModels;
 
 namespace EvalLedger.wpf.Views;
@@ -76,10 +77,14 @@ public partial class LoginView : UserControl
         dark = !dark;
         SetThemeIcon();
     }
+    private void DragWindow(object sender, MouseButtonEventArgs e)
+    {
+        if (e.LeftButton == MouseButtonState.Pressed)
+            Window.GetWindow(this)?.DragMove();
+    }
     private void ArrangeLogin()
     {
         narrow = ActualWidth <= 760;
-        Layout.Margin = new Thickness(narrow ? 10 : 16);
         FormHost.VerticalAlignment = narrow ? VerticalAlignment.Top : VerticalAlignment.Center;
         FormInset.Margin = narrow ? new Thickness(16, 36, 16, 16) : new Thickness(20, 18, 20, 18);
         CoverRule.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
@@ -89,17 +94,15 @@ public partial class LoginView : UserControl
         Theme.Margin = new Thickness(narrow ? 8 : 16);
         SetThemeIcon();
         FormColumn.Width = narrow ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
-        CoverRow.Height = narrow ? new GridLength(Math.Clamp(ActualHeight * .15, 90, 120)) : new GridLength(1, GridUnitType.Star);
+        CoverRow.Height = narrow ? new GridLength(LayoutMath.Clamp(ActualHeight * .15, 90, 120)) : new GridLength(1, GridUnitType.Star);
         FormRow.Height = new GridLength(narrow ? 1 : 0, GridUnitType.Star);
         Grid.SetRow(FormHost, narrow ? 1 : 0);
         Grid.SetColumn(FormHost, narrow ? 0 : 1);
         Grid.SetColumn(Theme, narrow ? 0 : 1);
-        Cover.Padding = new Thickness(narrow ? 22 : Math.Clamp(ActualWidth * .041, 30, 70));
-        Product.FontSize = narrow ? 36 : Math.Clamp(ActualWidth * .058, 46, 84);
+        Cover.Padding = new Thickness(narrow ? 22 : LayoutMath.Clamp(ActualWidth * .041, 30, 70));
+        Product.FontSize = narrow ? 36 : LayoutMath.Clamp(ActualWidth * .058, 46, 84);
         Print.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
         Print.Margin = new Thickness(-38, 6, -38, -16);
         NarrowArt.Visibility = narrow ? Visibility.Visible : Visibility.Collapsed;
-        if (narrow)
-            NarrowArt.Clip = new System.Windows.Media.RectangleGeometry(new Rect(0, 0, Math.Max(0, ActualWidth - 20), CoverRow.Height.Value), 10, 10);
     }
 }

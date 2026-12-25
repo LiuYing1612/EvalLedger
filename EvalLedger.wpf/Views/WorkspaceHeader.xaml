@@ -1,7 +1,28 @@
 <UserControl x:Class="EvalLedger.wpf.Views.WorkspaceHeader"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Border Background="{DynamicResource EvalLedger.Brush.bar}" BorderBrush="{DynamicResource EvalLedger.Brush.border}" BorderThickness="0,0,0,1" Padding="16,0">
+    <UserControl.Resources>
+        <PathGeometry x:Key="MinimizeGlyph" Figures="M1 6.5h10"/>
+        <RectangleGeometry x:Key="MaximizeGlyph" Rect="1.5,1.5,9,9"/>
+        <PathGeometry x:Key="RestoreGlyph" Figures="M3.5 3.5v-2h7v7h-2 M1.5 3.5h7v7h-7z"/>
+        <PathGeometry x:Key="CloseGlyph" Figures="M1.5 1.5l9 9m0 -9l-9 9"/>
+        <Style x:Key="WindowButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Width" Value="44"/><Setter Property="Padding" Value="0"/><Setter Property="MinHeight" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/><Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+                <Border Background="{TemplateBinding Background}"><Canvas Width="12" Height="12" HorizontalAlignment="Center" VerticalAlignment="Center"><Path Data="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" Stroke="{TemplateBinding Foreground}" StrokeThickness="1"/></Canvas></Border>
+            </ControlTemplate></Setter.Value></Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource EvalLedger.Brush.hover}"/></Trigger>
+                <Trigger Property="IsPressed" Value="True"><Setter Property="Background" Value="{DynamicResource EvalLedger.Brush.selected}"/></Trigger>
+                <MultiTrigger><MultiTrigger.Conditions><Condition Property="Tag" Value="Close"/><Condition Property="IsMouseOver" Value="True"/></MultiTrigger.Conditions>
+                    <Setter Property="Background" Value="#BC3437"/><Setter Property="Foreground" Value="White"/>
+                </MultiTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+    <Border Background="{DynamicResource EvalLedger.Brush.bar}" BorderBrush="{DynamicResource EvalLedger.Brush.border}" BorderThickness="0,0,0,1" Padding="12,0,0,0">
         <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Left">
                 <StackPanel x:Name="Brand" Orientation="Horizontal" VerticalAlignment="Center">
                     <Image Source="../UI/assets/brand.png" Width="25" Height="24"/>
@@ -9,16 +30,23 @@
                     <Border Width="1" Background="{DynamicResource EvalLedger.Brush.border}" Margin="0,0,12,0"/>
                 </StackPanel>
                 <TextBlock x:Name="ProjectCaption" Text="项目" Foreground="{DynamicResource EvalLedger.Brush.muted}" FontSize="13" Margin="0,0,7,0" VerticalAlignment="Center"/>
-                <ComboBox x:Name="ProjectPicker" DisplayMemberPath="Name" SelectedValuePath="Id" MinWidth="109" MaxWidth="200" MinHeight="29" FontSize="13" AutomationProperties.Name="当前项目"/>
+                <ComboBox x:Name="ProjectPicker" WindowChrome.IsHitTestVisibleInChrome="True" DisplayMemberPath="Name" SelectedValuePath="Id" MinWidth="92" MaxWidth="200" MinHeight="29" FontSize="13" AutomationProperties.Name="当前项目"/>
             </StackPanel>
-            <Button x:Name="Search" Width="314" MinHeight="29" Height="29" HorizontalContentAlignment="Stretch" HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.Name="查找工具">
+            <Button x:Name="Search" Grid.Column="1" WindowChrome.IsHitTestVisibleInChrome="True" MaxWidth="314" MinHeight="29" Height="29" Margin="8,0" HorizontalContentAlignment="Stretch" VerticalAlignment="Center" ToolTip="查找工具 (Ctrl+K)" AutomationProperties.Name="查找工具">
                 <DockPanel>
                     <TextBlock x:Name="Shortcut" DockPanel.Dock="Right" Text="Ctrl K" FontFamily="Consolas" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource EvalLedger.Brush.muted}"/>
                     <ContentControl x:Name="SearchIcon" DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                    <TextBlock Text="查找工具" VerticalAlignment="Center" Foreground="{DynamicResource EvalLedger.Brush.muted}"/>
+                    <TextBlock x:Name="SearchLabel" Text="查找工具" VerticalAlignment="Center" Foreground="{DynamicResource EvalLedger.Brush.muted}"/>
                 </DockPanel>
             </Button>
-            <Button x:Name="Theme" ToolTip="切换浅深色" AutomationProperties.Name="切换浅深色" HorizontalAlignment="Right" VerticalAlignment="Center" Padding="6" Width="32" Height="32" Background="Transparent" BorderThickness="0"/>
+            <StackPanel Grid.Column="2" Orientation="Horizontal">
+                <Button x:Name="Record" WindowChrome.IsHitTestVisibleInChrome="True" AutomationProperties.Name="录制" ToolTip="桌面录制" Content="录制" Padding="7,0" MinHeight="28" VerticalAlignment="Center"/>
+                <Button x:Name="Theme" WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="切换浅深色" AutomationProperties.Name="切换浅深色" VerticalAlignment="Center" Padding="6" Width="32" Height="32" Background="Transparent" BorderThickness="0"/>
+                <Border Width="1" Height="18" Margin="6,0" Background="{DynamicResource EvalLedger.Brush.border}"/>
+                <Button x:Name="Minimize" Style="{StaticResource WindowButton}" Content="{StaticResource MinimizeGlyph}" ToolTip="最小化" AutomationProperties.Name="最小化" Click="MinimizeClicked"/>
+                <Button x:Name="Maximize" Style="{StaticResource WindowButton}" Content="{StaticResource MaximizeGlyph}" ToolTip="最大化" AutomationProperties.Name="最大化" Click="MaximizeClicked"/>
+                <Button x:Name="CloseWindow" Style="{StaticResource WindowButton}" Tag="Close" Content="{StaticResource CloseGlyph}" ToolTip="关闭" AutomationProperties.Name="关闭窗口" Click="CloseClicked"/>
+            </StackPanel>
         </Grid>
     </Border>
 </UserControl>

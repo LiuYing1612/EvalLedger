@@ -37,6 +37,6 @@ internal sealed class Preferences
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         string temp = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
         File.WriteAllText(temp, JsonSerializer.Serialize(this));
-        File.Move(temp, file, true);
+        Kernel.Net.AtomicFile.MoveReplacing(temp, file);
     }
 }

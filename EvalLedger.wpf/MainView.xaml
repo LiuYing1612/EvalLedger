@@ -7,5 +7,8 @@
         mc:Ignorable="d"
         Style="{StaticResource {x:Type Window}}" Title="EvalLedger · 模型评测工作区" Width="1440" Height="900" MinWidth="340" MinHeight="410"
         WindowStartupLocation="CenterScreen" TextOptions.TextFormattingMode="Display">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="43" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
     <ContentControl x:Name="Surface" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
 </Window>

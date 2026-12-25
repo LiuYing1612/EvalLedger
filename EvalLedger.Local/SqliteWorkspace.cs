@@ -20,8 +20,8 @@ public sealed partial class SqliteWorkspace
 
     public SqliteWorkspace(string databasePath, string ownerId, string displayName, Action<OperationResult>? report = null)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(ownerId);
-        ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
+        RequireText(ownerId, nameof(ownerId));
+        RequireText(displayName, nameof(displayName));
         this.ownerId = ownerId;
         this.report = report;
         path = Path.GetFullPath(databasePath);
@@ -84,6 +84,12 @@ public sealed partial class SqliteWorkspace
 
     public string Actor => actor;
 
+    private static void RequireText(string value, string parameter)
+    {
+        if (value == null) throw new ArgumentNullException(parameter);
+        if (string.IsNullOrWhiteSpace(value)) throw new ArgumentException("值不能为空或仅包含空白字符。", parameter);
+    }
+
     private T InTransaction<T>(Func<SqliteConnection, SqliteTransaction, T> operation, bool readOnly = false, [CallerMemberName] string name = "")
     {
         using var scope = new OperationScope("SQLite", name, report);
@@ -110,7 +116,7 @@ public sealed partial class SqliteWorkspace
     public Project SaveProject(string? id, string name) => InTransaction((db, tx) =>
     {
         name = name.Trim();
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        RequireText(name, nameof(name));
         var key = name.Normalize().ToUpperInvariant();
         if (id != null) RequireProject(db, tx, id);
         var project = new Project(id ?? Guid.NewGuid().ToString("N"), name);
@@ -144,14 +150,15 @@ public sealed partial class SqliteWorkspace
     public WorkItem SaveWork(string project, WorkItem item, Update update) => InTransaction((db, tx) =>
     {
         RequireProject(db, tx, project);
-        ArgumentException.ThrowIfNullOrWhiteSpace(item.Id);
-        ArgumentException.ThrowIfNullOrWhiteSpace(item.Title);
-        ArgumentException.ThrowIfNullOrWhiteSpace(update.Note);
+        RequireText(item.Id, "item.Id");
+        RequireText(item.Title, "item.Title");
+        RequireText(update.Note, "update.Note");
         if (update.Status is < 0 or > 2 || item.Priority is < 0 or > 4 || item.Type is not ("task" or "bug"))
             throw new ArgumentException("工作项的状态、优先级或类型无效。");
         var args = new { project, item.Id };
         var request = JsonSerializer.SerializeToUtf8Bytes(new { item, update }, Json);
-        var digest = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(request));
+        using var sha256 = System.Security.Cryptography.SHA256.Create();
+        var digest = BitConverter.ToString(sha256.ComputeHash(request)).Replace("-", "");
         var operation = update.OperationId ?? digest;
         var receipt = db.QuerySingleOrDefault<(string? Digest, string? Result)>(
             "SELECT digest,result FROM work_receipts WHERE project=@project AND id=@Id AND operation=@operation", new { project, item.Id, operation }, tx);
@@ -181,9 +188,9 @@ public sealed partial class SqliteWorkspace
     public Note SaveNote(string project, Note draft) => InTransaction((db, tx) =>
     {
         RequireProject(db, tx, project);
-        ArgumentException.ThrowIfNullOrWhiteSpace(draft.Id);
-        ArgumentException.ThrowIfNullOrWhiteSpace(draft.Title);
-        ArgumentException.ThrowIfNullOrWhiteSpace(draft.Body);
+        RequireText(draft.Id, "draft.Id");
+        RequireText(draft.Title, "draft.Title");
+        RequireText(draft.Body, "draft.Body");
         var prior = db.QuerySingleOrDefault<string>("SELECT body FROM notes WHERE project=@project AND id=@Id", new { project, draft.Id }, tx);
         var old = prior == null ? null : Decode<Note>(prior);
         var note = draft with

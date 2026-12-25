@@ -12,7 +12,7 @@ public sealed record Update(DateTimeOffset At, int Status, string Note, string B
 public sealed record WorkItem(string Id, int Number, string Type, int Priority, string Title, string Body,
     string Owner, string By, string Ref, List<Update> Updates)
 {
-    [JsonIgnore] public Update Latest => Updates[^1];
+    [JsonIgnore] public Update Latest => Updates[Updates.Count - 1];
     [JsonIgnore] public Update Progress => Updates.LastOrDefault(x => x.Kind != "edit") ?? Latest;
 }
 public sealed record Note(string Id, string Title, string Body, string By, DateTimeOffset At, string Ref,
@@ -32,7 +32,7 @@ public sealed record Snapshot(string Id, string Profile, string Title, DateTimeO
     int Passed, int Scored, int Finished, int Total, Evaluation Evaluation, List<Asset> Assets,
     string Collector = "未记录", string Share = "仅本地")
 {
-    [JsonIgnore] public string JobId => Evaluation.Job.GetValueOrDefault("id").ToString();
+    [JsonIgnore] public string JobId => Evaluation.Job.TryGetValue("id", out var id) ? id.ToString() : string.Empty;
     [JsonIgnore] public string ScoreCounts => Evaluation.ScoresAvailable ? $"{Passed} / {Scored}" : "未记录";
     [JsonIgnore] public string ScoreRate => Evaluation.ScoresAvailable ? Rate(Passed, Scored) : "未记录";
     public static string Rate(int count, int denominator) => denominator > 0 ? $"{100.0 * count / denominator:0.0}%" : "—";

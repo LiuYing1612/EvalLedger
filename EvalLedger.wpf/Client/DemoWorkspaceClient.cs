@@ -67,7 +67,7 @@ public sealed class DemoWorkspaceClient : IWorkspaceClient, IConnectedWorkspaceS
         var result = action(store);
         var temp = file + ".tmp";
         File.WriteAllText(temp, JsonSerializer.Serialize(store, Json));
-        File.Move(temp, file, true);
+        Kernel.Net.AtomicFile.MoveReplacing(temp, file);
         return result;
     });
 
@@ -154,7 +154,7 @@ public sealed class DemoWorkspaceClient : IWorkspaceClient, IConnectedWorkspaceS
             .FirstOrDefault(x => x.JobId == jobId.Trim()) ?? throw new ArgumentException("本地演示中没有这个作业 ID。");
         var saved = template with
         {
-            Id = "demo-" + Guid.NewGuid().ToString("N")[..12],
+            Id = "demo-" + Guid.NewGuid().ToString("N").Substring(0, 12),
             At = DateTimeOffset.Now,
             Collector = "周宁"
         };
@@ -164,7 +164,7 @@ public sealed class DemoWorkspaceClient : IWorkspaceClient, IConnectedWorkspaceS
         var container = data.Configuration.GetValueOrDefault("容器", "evaluations");
         saved = saved with
         {
-            Assets = saved.Assets.Select(a => a with { Path = a.Path.Replace("https://example.blob.invalid/evaluations/", $"https://{storage}.blob.core.windows.net/{container}/", StringComparison.Ordinal) }).ToList()
+            Assets = saved.Assets.Select(a => a with { Path = a.Path.Replace("https://example.blob.invalid/evaluations/", $"https://{storage}.blob.core.windows.net/{container}/") }).ToList()
         };
         data.Snapshots.Insert(0, saved);
         return saved;

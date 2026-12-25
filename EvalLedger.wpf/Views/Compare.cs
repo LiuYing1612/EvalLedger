@@ -36,7 +36,7 @@ public partial class MainView
         sourceBar.ColumnDefinitions.Add(new());
         var diff = Named(new ListBox
         {
-            FontFamily = new FontFamily("Cascadia Code, Consolas, Microsoft YaHei UI"),
+            FontFamily = new FontFamily("Cascadia Code, Consolas, Microsoft YaHei UI, Microsoft YaHei"),
             FontSize = 13,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
             ItemTemplate = (DataTemplate)FindResource("ComparisonLine")
@@ -177,7 +177,7 @@ public partial class MainView
                         frame.Children.Add(grip);
                     }
                 }
-                frame.ColumnDefinitions[s == 0 ? 0 : 4].Width = new GridLength(!narrow && show ? Math.Clamp(view.Widths[s], 128, Math.Max(128, Math.Min(400, panel.ActualWidth / 2 - 160))) : 0);
+                frame.ColumnDefinitions[s == 0 ? 0 : 4].Width = new GridLength(!narrow && show ? LayoutMath.Clamp(view.Widths[s], 128, Math.Max(128, Math.Min(400, panel.ActualWidth / 2 - 160))) : 0);
                 frame.ColumnDefinitions[s == 0 ? 1 : 3].Width = new GridLength(!narrow && show ? 7 : 0);
                 var source = view.Sources[s];
                 labels[s].Text = source?.Path ?? "未选择来源";
@@ -217,9 +217,9 @@ public partial class MainView
             void Resize(double amount)
             {
                 if (narrow)
-                    view.Heights[side] = Math.Clamp(view.Heights[side] + amount, 72, Math.Max(72, panel.ActualHeight * .55));
+                    view.Heights[side] = LayoutMath.Clamp(view.Heights[side] + amount, 72, Math.Max(72, panel.ActualHeight * .55));
                 else
-                    view.Widths[side] = Math.Clamp(view.Widths[side] + amount * (side == 0 ? 1 : -1), 128, Math.Max(128, Math.Min(400, panel.ActualWidth / 2 - 160)));
+                    view.Widths[side] = LayoutMath.Clamp(view.Widths[side] + amount * (side == 0 ? 1 : -1), 128, Math.Max(128, Math.Min(400, panel.ActualWidth / 2 - 160)));
                 Arrange();
             }
             grip.DragDelta += (_, e) => Resize(narrow ? e.VerticalChange : e.HorizontalChange);
@@ -247,9 +247,8 @@ public partial class MainView
                 {
                     if (dir)
                     {
-                        var dialog = new OpenFolderDialog();
-                        if (dialog.ShowDialog(this) == true)
-                            await Replace(new(dialog.FolderName, true));
+                        if (FolderPicker.Choose(this, "选择对比目录") is { } directory)
+                            await Replace(new(directory, true));
                     }
                     else
                     {

@@ -61,7 +61,7 @@ public sealed class LocalWorkspaceClient : IPersonalWorkspaceClient
         {
             using (var output = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 Store.ExportSnapshot(project, snapshot, output);
-            File.Move(temp, file, overwrite: true);
+            AtomicFile.MoveReplacing(temp, file);
         }
         finally { File.Delete(temp); }
     });

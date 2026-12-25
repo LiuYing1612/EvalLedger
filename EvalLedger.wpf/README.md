@@ -1,8 +1,8 @@
 # EvalLedger 桌面客户端
 
-Windows x64 离线包已包含 .NET 运行时。解压整个目录，双击 `EvalLedger.wpf.exe` 即可使用。
+解压整个离线包，双击 `EvalLedger.wpf.exe`。现代 Windows 的 x64、ARM64 包包含对应架构的 .NET 桌面运行时。Windows 7 SP1 的 32 位系统使用 `win7-x86` 包，64 位系统使用 `win7-x64` 包，均使用机器上已安装的 .NET Framework 4.8。Windows 7 两种位数的程序已在 Windows 11 上验证，SP1 和 ARM64 的目标机仍待实测。
 
-从源码运行需要 .NET 10 或更高版本的 SDK，在本目录执行 `dotnet run --project EvalLedger.wpf.csproj -c Release`。使用 `dotnet publish EvalLedger.wpf.csproj -c Release -r win-x64 --self-contained true` 可生成包含运行时的离线版本。
+从源码运行需要 .NET 10 或更高版本的 SDK，在本目录执行 `dotnet run --project EvalLedger.wpf.csproj -c Release`。从解决方案根目录运行 `.\tools\Publish-Desktop.ps1` 可生成四个 ZIP；单独生成某个包时加 `-Target win7-x86` 等参数。生成兼容版需要 .NET Framework 4.8 的引用程序集。
 
 默认使用当前 Windows 账号进入个人工作区。首次进入会创建一个空项目。左下角「我的账号」可创建或重命名项目，顶栏可切换项目。工作项、进展、心得及快照保存到 `%LOCALAPPDATA%\EvalLedger\Desktop\<Windows SID>\workspace.sqlite`。在「工作区设置」可备份所有本机项目，也可在同一 Windows 身份下从备份恢复。
 
@@ -13,6 +13,12 @@ Windows x64 离线包已包含 .NET 运行时。解压整个目录，双击 `Eva
 - 在**评测记录 → 登记快照**输入 Batch Job ID 和任务计数。有评分结果时填写有效评分数和通过数，也可记录数据集、模型及产物的无凭据 HTTPS 地址。每次登记保留一份独立快照，详情中的「与上一份比较」会对照同一 Job 的前一份记录。历史列表支持按登记、评测或产物修改时间筛选。
 - **导出原始快照**生成 JSON，可在相同项目 ID 下通过「导入快照」读回。重复导入同一份文件只保留一份。快照登记后补充关联的产物随工作区备份保存。
 - 在**我的账号 → 工作区设置**选择「备份工作区」保存 SQLite 文件。「从备份恢复」会在确认后替换当前 Windows 账号的全部项目。重新进入工作区即可查看恢复的数据。
+
+## 桌面录制
+
+在工作台顶栏打开「录制」。面板检测系统画面采集、音频设备和 H.264/AAC 编码能力，显示受限原因。用系统选择器选定一个窗口或一块显示器，按需开启麦克风和电脑声音，选择实际使用的设备。电脑声音包含同一播放设备上的通话及提示音。点击「开始录制」后选择成品目录，顶栏可查看状态和时长。
+
+录制中可更换画面或单独开关任一来源。全关或锁屏会暂停，重新选定来源后点击「继续」。点击「停止并保存」生成 MP4（含画面）或 M4A（全程仅音频）。文件保存在所选目录。中断后再次打开工作台的「恢复录制」，可将已经完成的本机分段导出。
 
 ## 演示模式
 
@@ -36,7 +42,7 @@ Windows x64 离线包已包含 .NET 运行时。解压整个目录，双击 `Eva
 
 ## 验证
 
-运行 `dotnet run --project Tests/Smoke.csproj -c Release`。测试使用独立临时目录，在 STA 线程上加载实际 WPF 窗口、资源及控件，并验证 ViewModel 和适配器。可在命令末尾加 `-- <截图目录>` 导出界面核对图。
+运行 `dotnet run --project Tests/Smoke.csproj -c Release`。测试入口创建独立的 Windows 桌面，在其中打开 WPF 窗口和弹框，当前显示器和键盘焦点继续由你使用。若无法创建隔离桌面，测试会退出并输出错误。测试数据使用独立临时目录。可在命令末尾加 `-- <截图目录>` 导出界面核对图。
 
 从本目录运行 `dotnet run --project Tests/Smoke.csproj -c Release -- "<截图目录>" --visual` 可复现十张交付图对应的界面。桌面内容区为 1440 × 900，窄屏登录为 390 × 844。该模式还检查卡片位置、表格宽度、进展摘要、目录筛选和临时文本编辑。
 

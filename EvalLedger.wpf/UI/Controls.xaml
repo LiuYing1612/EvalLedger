@@ -3,7 +3,7 @@
         <Setter Property="Template"><Setter.Value><ControlTemplate><Border BorderBrush="{DynamicResource EvalLedger.Brush.accent}" BorderThickness="2" CornerRadius="4" Margin="-2" /></ControlTemplate></Setter.Value></Setter>
     </Style>
     <Style TargetType="Window">
-        <Setter Property="FontFamily" Value="Segoe UI, Microsoft YaHei UI"/><Setter Property="FontSize" Value="14"/>
+        <Setter Property="FontFamily" Value="Segoe UI, Microsoft YaHei UI, Microsoft YaHei"/><Setter Property="FontSize" Value="14"/>
         <Setter Property="Foreground" Value="{DynamicResource EvalLedger.Brush.text}"/><Setter Property="Background" Value="{DynamicResource EvalLedger.Brush.bg}"/>
         <Setter Property="UseLayoutRounding" Value="True"/>
     </Style>
@@ -66,6 +66,36 @@
                 <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tab" Property="Background" Value="{DynamicResource EvalLedger.Brush.hover}"/></Trigger>
             </ControlTemplate.Triggers>
         </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="SidebarGrip" TargetType="Thumb">
+        <Setter Property="FocusVisualStyle">
+            <Setter.Value>
+                <Style TargetType="Control">
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate>
+                                <Border Width="4" Height="24" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                        CornerRadius="2" Background="{DynamicResource EvalLedger.Brush.accent}"/>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Thumb">
+                    <Grid Background="Transparent">
+                        <Border x:Name="Handle" Width="2" Height="16" CornerRadius="1" Opacity="0"
+                                Background="{DynamicResource EvalLedger.Brush.nav-muted}"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Handle" Property="Opacity" Value="1"/></Trigger>
+                        <Trigger Property="IsDragging" Value="True"><Setter TargetName="Handle" Property="Opacity" Value="1"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
     <Style x:Key="VerticalGrip" TargetType="Thumb">
         <Setter Property="FocusVisualStyle" Value="{StaticResource Ring}"/>

@@ -33,14 +33,7 @@ public partial class MainView
         var tools = Bar();
         if (vm.PersonalClient != null)
         {
-            tools.Children.Add(Button("导入快照", async () => await Guard(async () =>
-            {
-                var picker = new Microsoft.Win32.OpenFileDialog { Filter = "EvalLedger 快照 (*.json)|*.json", Title = "导入本项目的快照" };
-                if (picker.ShowDialog(this) != true) return;
-                var saved = await vm.ImportAsync(picker.FileName);
-                resume?.Invoke();
-                OpenSnapshot(saved.Id);
-            })));
+            tools.Children.Add(Button("导入快照", async () => await Guard(ImportSnapshot)));
             tools.Children.Add(Button("＋ 登记快照", RegisterSnapshot, true));
         }
         else
@@ -81,6 +74,20 @@ public partial class MainView
         Refresh();
         resume = Refresh;
         return Above(top, Card(Above(filters, table), 1));
+    }
+    private async Task ImportSnapshot()
+    {
+        var picker = new Microsoft.Win32.OpenFileDialog { Filter = "EvalLedger 快照 (*.json)|*.json", Title = "导入本项目的快照" };
+        if (picker.ShowDialog(this) == true)
+            ShowSavedSnapshot(await vm.ImportAsync(picker.FileName));
+    }
+    private void ShowSavedSnapshot(Snapshot saved)
+    {
+        if (module == "首页")
+            Navigate("首页");
+        else
+            resume?.Invoke();
+        OpenSnapshot(saved.Id);
     }
     private void RegisterSnapshot()
     {
@@ -132,10 +139,7 @@ public partial class MainView
             saved = await vm.SaveSnapshotAsync(new Snapshot(id, "", jobId, at.Value, pass, valid, ended, tasks, evaluation, assets));
         });
         if (dialog.ShowDialog() == true && saved != null)
-        {
-            resume?.Invoke();
-            OpenSnapshot(saved.Id);
-        }
+            ShowSavedSnapshot(saved);
     }
     private void Capture()
     {

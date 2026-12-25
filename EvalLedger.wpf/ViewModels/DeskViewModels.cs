@@ -121,12 +121,12 @@ public sealed class RecordsViewModel(WorkspaceViewModel workspace) : Observable
         value = date?.Date;
         if (string.IsNullOrWhiteSpace(clock))
         {
-            if (end && value.HasValue) value = value.Value.Date.Add(TimeOnly.MaxValue.ToTimeSpan());
+            if (end && value.HasValue) value = value.Value.AddTicks(TimeSpan.TicksPerDay - 1);
             return true;
         }
-        if (value == null || !TimeOnly.TryParseExact(clock.Trim(), ["H:mm","HH:mm"], System.Globalization.CultureInfo.InvariantCulture,
-            System.Globalization.DateTimeStyles.None, out var time)) return false;
-        value = value.Value.Add(time.ToTimeSpan());
+        if (value == null || !DateTime.TryParseExact(clock.Trim(), ["H:mm","HH:mm"], System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.NoCurrentDateDefault, out var time)) return false;
+        value = value.Value.Add(time.TimeOfDay);
         if (end) value = value.Value.AddTicks(TimeSpan.TicksPerMinute - 1);
         return true;
     }

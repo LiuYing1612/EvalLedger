@@ -21,8 +21,9 @@ internal sealed class DirectoryComparisonIndex
             var found = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             var pending = new Queue<string>();
             pending.Enqueue("");
-            while (pending.TryDequeue(out string? directory))
+            while (pending.Count > 0)
             {
+                var directory = pending.Dequeue();
                 token.ThrowIfCancellationRequested();
                 foreach (var node in await reader.ChildrenAsync(source, directory, token).ConfigureAwait(false))
                 {
@@ -68,7 +69,7 @@ internal sealed class DirectoryComparisonIndex
             int separator = path.LastIndexOf('/');
             while (separator >= 0)
             {
-                result.changedParents.Add(path[..separator]);
+                result.changedParents.Add(path.Substring(0, separator));
                 separator = separator == 0 ? -1 : path.LastIndexOf('/', separator - 1);
             }
         }

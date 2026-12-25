@@ -25,7 +25,7 @@ public sealed class LocalDocumentReader : IDocumentReader
             {
                 foreach (var key in sample.Keys.Where(k => k.StartsWith(prefix, StringComparison.Ordinal)))
                 {
-                    var rest = key[prefix.Length..].Split('/');
+                    var rest = key.Substring(prefix.Length).Split('/');
                     nodes.Add(new(prefix + rest[0], rest.Length > 1));
                 }
             }
@@ -44,13 +44,19 @@ public sealed class LocalDocumentReader : IDocumentReader
     {
         if (source.Sample != null)
             return source.Sample[relative];
-        await using var file = new FileStream(source.IsDirectory ? Path.Combine(source.Path, relative) : source.Path,
+        using var file = new FileStream(source.IsDirectory ? Path.Combine(source.Path, relative) : source.Path,
             FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 8192, FileOptions.Asynchronous);
         const int limit = 1024 * 1024;
         if (file.Length > limit)
             throw new InvalidDataException("文件超过 1 MiB，无法预览。");
         var buffer = new byte[limit + 1];
-        var count = await file.ReadAtLeastAsync(buffer, buffer.Length, false, token);
+        int count = 0;
+        while (count < buffer.Length)
+        {
+            int read = await file.ReadAsync(buffer, count, buffer.Length - count, token).ConfigureAwait(false);
+            if (read == 0) break;
+            count += read;
+        }
         if (count > limit)
             throw new InvalidDataException("文件超过 1 MiB，无法预览。");
         Encoding encoding = new UTF8Encoding(false, true);

@@ -67,7 +67,7 @@ public partial class MainView
         }
         void SetRatio(double value)
         {
-            ratio = Math.Clamp(value, 0, 1);
+            ratio = LayoutMath.Clamp(value, 0, 1);
             preferences.Dividers[name] = ratio;
             Size();
         }

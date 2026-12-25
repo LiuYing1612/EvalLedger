@@ -33,7 +33,7 @@ public sealed partial class SqliteWorkspace
         foreach (var asset in snapshot.Assets) ValidateAsset(asset);
         var saved = snapshot with { Share = "仅本地" };
         var body = JsonSerializer.Serialize(saved, Json);
-        var args = new { project, saved.Id, captured = saved.At.UtcTicks, body };
+        var args = new { project, saved.Id, captured = saved.At.UtcDateTime.Ticks, body };
         db.Execute("INSERT INTO snapshots VALUES (@project,@Id,@captured,@body) ON CONFLICT(project,id) DO NOTHING", args, tx);
         var prior = db.QuerySingle<string>("SELECT body FROM snapshots WHERE project=@project AND id=@Id", args, tx);
         if (prior != body) throw new InvalidDataException("已有相同标识但内容不同的快照。请核对来源。");
@@ -90,7 +90,7 @@ public sealed partial class SqliteWorkspace
                 ValidateBackup(copy, tx);
                 tx.Commit();
             }
-            File.Move(temp, target, overwrite: true);
+            Kernel.Net.AtomicFile.MoveReplacing(temp, target);
         }
         finally { File.Delete(temp); }
     }

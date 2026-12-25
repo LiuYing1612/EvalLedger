@@ -1,4 +1,8 @@
 <Solution>
+  <Project Path="DesktopRecording.Contracts/DesktopRecording.Contracts.csproj" />
+  <Project Path="DesktopRecording.Windows/DesktopRecording.Windows.csproj" />
+  <Project Path="DesktopRecording.Windows7/DesktopRecording.Windows7.csproj" />
+  <Project Path="DesktopRecording.Wpf/DesktopRecording.Wpf.csproj" />
   <Project Path="Kernel.Net/Kernel.Net.csproj" />
   <Project Path="Kernel.Wpf/Kernel.Wpf.csproj" />
   <Project Path="EvalLedger.Contracts/EvalLedger.Contracts.csproj" />

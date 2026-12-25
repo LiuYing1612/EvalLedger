@@ -31,7 +31,7 @@ internal sealed class TableViewModel(bool paged) : Observable
     }
     public void GoTo(int number)
     {
-        page = Math.Clamp(number, 1, Pages) - 1;
+        page = LayoutMath.Clamp(number, 1, Pages) - 1;
         Update();
     }
     public void Sort(int column)
@@ -52,7 +52,7 @@ internal sealed class TableViewModel(bool paged) : Observable
     }
     private void Update()
     {
-        page = Math.Clamp(page, 0, Pages - 1);
+        page = LayoutMath.Clamp(page, 0, Pages - 1);
         IEnumerable<TableRow> ordered = source;
         if (sortColumn >= 0)
         {

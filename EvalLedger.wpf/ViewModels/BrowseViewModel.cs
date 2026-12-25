@@ -6,7 +6,7 @@ public sealed record BrowseEntry(string Key, string[] Cells, string? SnapshotTab
 public sealed class BrowseViewModel(ProjectData data)
 {
     public static readonly string[] Topics = ["有效请求", "缺少令牌", "访问过期", "未知资源", "重复提交", "新增资源", "修改资源", "删除资源", "空查询参数", "分页起点", "分页末尾", "并发更新", "无效编码", "超时退出", "重试间隔", "连接中断", "空页响应", "重试上限"];
-    public static string RunName(string key) => "R-" + key[1..];
+    public static string RunName(string key) => "R-" + key.Substring(1);
     public string Topic(string run, int number) => (data.Catalog.Datasets[data.Catalog.Runs[run].Dataset].Topics ?? Topics)[number - 1];
     public IEnumerable<BrowseEntry> Entries(string module, IEnumerable<string>? scope = null)
     {
@@ -73,7 +73,7 @@ public sealed class BrowseViewModel(ProjectData data)
             return path;
         var segments = uri.AbsolutePath.Trim('/').Split('/');
         int root = Array.FindIndex(segments, segment => segment.Equals("datasets", StringComparison.OrdinalIgnoreCase));
-        return root >= 0 && root < segments.Length - 1 ? string.Join("/", segments[(root + 1)..]) : path;
+        return root >= 0 && root < segments.Length - 1 ? string.Join("/", segments, root + 1, segments.Length - root - 1) : path;
     }
     public static string[] Headers(string module) => module switch
     {

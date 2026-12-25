@@ -119,13 +119,13 @@ public partial class MainView
         return Link(EvidenceOptions().GetValueOrDefault(key, "关联证据"), () =>
         {
             if (key.StartsWith("snap:"))
-                OpenSnapshot(key[5..]);
+                OpenSnapshot(key.Substring(5));
             else if (key == "sample")
                 OpenSample("r103", 17);
             else if (key == "result")
                 OpenCatalogNode("r104");
             else
-                OpenCatalogNode(key == "report" ? "empty" : key[4..]);
+                OpenCatalogNode(key == "report" ? "empty" : key.Substring(4));
         });
     }
     private FrameworkElement EvidenceField(DeskEditorViewModel editor)

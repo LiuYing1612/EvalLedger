@@ -22,7 +22,7 @@ public partial class TrendView : UserControl
         Plot.SizeChanged += (_, _) => Draw();
         SizeChanged += (_, _) =>
         {
-            ScoreMetric.Width = Math.Clamp(ActualWidth * .32, 165, 260);
+            ScoreMetric.Width = LayoutMath.Clamp(ActualWidth * .32, 165, 260);
             PickHint.Visibility = ActualWidth < 480 ? Visibility.Collapsed : Visibility.Visible;
         };
     }
@@ -92,7 +92,7 @@ public partial class TrendView : UserControl
             {
                 var label = Text(s.At.ToString("HH:mm"), 11, "muted");
                 label.FontFamily = new FontFamily("Consolas");
-                Place(label, Math.Clamp(x - 15, left, right - 30), bottom + 7);
+                Place(label, LayoutMath.Clamp(x - 15, left, right - 30), bottom + 7);
             }
             foreach (bool batch in new[] { true, false })
             {

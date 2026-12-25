@@ -49,9 +49,14 @@ public partial class MainView
     private void InitializeWorkspace()
     {
         SetTheme(preferences.Dark, false);
+        StateChanged += (_, _) => headerView.UpdateWindowState(WindowState);
         vm.PageRequested += DisplayModule;
-        vm.SignedIn += () => { BuildShell(); Navigate("首页"); };
-        Loaded += (_, _) => ShowLogin();
+        vm.SignedIn += () => { windowLayout.EnterWorkspace(); BuildShell(); Navigate("首页"); };
+        SourceInitialized += (_, _) =>
+        {
+            windowLayout = new MainWindowLayout(this, Surface);
+            ShowLogin();
+        };
         InputBindings.Add(new KeyBinding(new Command(_ => { if (identity != null) SearchTools(); }), Key.K, ModifierKeys.Control));
         InputBindings.Add(new KeyBinding(new Command(_ => { if (identity != null && history.Count > 0) Back(); }), Key.Left, ModifierKeys.Alt));
         SizeChanged += (_, _) => { if (identity != null) SizeShell(); };
@@ -127,14 +132,7 @@ public partial class MainView
         rail.Children.Add(accountHost);
         rail.Children.Add(Scroll(railItems));
         workspace.Children.Add(rail);
-        var grip = new Thumb { Cursor = Cursors.SizeWE, Focusable = true, ToolTip = "收展导航栏 · 左右键调整宽度" };
-        Named(grip, "收展或调整导航栏");
-        grip.SetResourceReference(StyleProperty, "VerticalGrip");
-        double moved = 0, startWidth = 0, startPointer = 0;
-        grip.DragStarted += (_, _) => { moved = 0; startWidth = railColumn.ActualWidth; startPointer = Mouse.GetPosition(workspace).X; };
-        grip.DragDelta += (_, e) => { moved += Math.Abs(e.HorizontalChange); if (moved > 3) ResizeRail(startWidth + Mouse.GetPosition(workspace).X - startPointer); };
-        grip.DragCompleted += (_, _) => { if (moved < 4) ToggleRail(); else SavePrefs(); };
-        grip.KeyDown += (_, e) => { if (e.Key is Key.Enter or Key.Space) ToggleRail(); else if (e.Key is Key.Left or Key.Right) { ResizeRail(railColumn.ActualWidth + (e.Key == Key.Right ? 8 : -8)); SavePrefs(); } else return; e.Handled = true; };
+        var grip = CreateRailGrip();
         Grid.SetColumn(grip, 1);
         workspace.Children.Add(grip);
         var inner = new DockPanel { Margin = new Thickness(8, 0, 8, 8) };
@@ -154,46 +152,103 @@ public partial class MainView
         SizeShell();
         PaintRail();
     }
+    private const double CollapsedRailWidth = 56;
+    private double MaxRailWidth => Math.Max(CollapsedRailWidth, Math.Min(360, ActualWidth * .4));
+    private double MinExpandedRailWidth => Math.Min(144, MaxRailWidth);
+    private Thumb CreateRailGrip()
+    {
+        var grip = Named(new Thumb { Cursor = Cursors.SizeWE, Focusable = true, ToolTip = "收展导航栏 · 左右键调整宽度" }, "收展或调整导航栏");
+        grip.SetResourceReference(StyleProperty, "SidebarGrip");
+        double startWidth = 0;
+        double? dragWidth = null;
+        bool startedCollapsed = false;
+        grip.DragStarted += (_, _) =>
+        {
+            startWidth = grip.TranslatePoint(new Point(), workspace).X;
+            startedCollapsed = collapsed;
+            dragWidth = null;
+        };
+        grip.DragDelta += (_, e) =>
+        {
+            // Thumb reports displacement relative to its moving origin. Resolve it in the stationary grid.
+            double target = grip.TranslatePoint(new Point(e.HorizontalChange, 0), workspace).X;
+            if (dragWidth == null && Math.Abs(target - startWidth) < SystemParameters.MinimumHorizontalDragDistance)
+                return;
+            dragWidth = LayoutMath.Clamp(target, CollapsedRailWidth, MaxRailWidth);
+            double labelThreshold = collapsed ? MinExpandedRailWidth : Math.Min(120, MinExpandedRailWidth);
+            SetRailCollapsed(dragWidth.Value < labelThreshold);
+            railColumn.Width = new GridLength(dragWidth.Value);
+        };
+        grip.DragCompleted += (_, e) =>
+        {
+            if (e.Canceled)
+            {
+                SetRailCollapsed(startedCollapsed);
+                SizeShell();
+            }
+            else if (dragWidth.HasValue)
+                CommitRail(collapsed, dragWidth);
+            else
+                CommitRail(!collapsed);
+        };
+        grip.KeyDown += (_, e) =>
+        {
+            if (e.Key is Key.Enter or Key.Space)
+                CommitRail(!collapsed);
+            else if (e.Key is Key.Left or Key.Right)
+            {
+                double width = railColumn.Width.Value;
+                bool fold = e.Key == Key.Left && (collapsed || width <= MinExpandedRailWidth);
+                CommitRail(fold, width + (e.Key == Key.Right ? 8 : -8));
+            }
+            else return;
+            e.Handled = true;
+        };
+        return grip;
+    }
     private void SizeShell()
     {
         if (shell.RowDefinitions.Count == 0)
             return;
         shell.RowDefinitions[0].Height = new GridLength(ActualWidth <= 670 ? 46 : 43);
-        railColumn.Width = new GridLength(collapsed ? 56 : Math.Clamp(preferences.RailWidth, Math.Min(144, ActualWidth * .4), Math.Min(360, ActualWidth * .4)));
+        railColumn.Width = new GridLength(collapsed ? CollapsedRailWidth : LayoutMath.Clamp(preferences.RailWidth, MinExpandedRailWidth, MaxRailWidth));
     }
-    private void ResizeRail(double width)
+    private void SetRailCollapsed(bool value)
     {
-        if (collapsed && width > 56 || !collapsed && width < 120)
-        {
-            collapsed = !collapsed;
-            PaintRail();
-        }
-        if (!collapsed)
-            preferences.RailWidth = Math.Clamp(width, Math.Min(144, ActualWidth * .4), Math.Min(360, ActualWidth * .4));
-        preferences.Collapsed = collapsed;
-        SizeShell();
-    }
-    private void ToggleRail()
-    {
-        collapsed = !collapsed;
-        preferences.Collapsed = collapsed;
+        if (collapsed == value) return;
+        collapsed = value;
         PaintRail();
+    }
+    private void CommitRail(bool fold, double? width = null)
+    {
+        if (!fold && width.HasValue)
+            preferences.RailWidth = LayoutMath.Clamp(width.Value, MinExpandedRailWidth, MaxRailWidth);
+        SetRailCollapsed(fold);
+        preferences.Collapsed = fold;
         SizeShell();
         SavePrefs();
     }
     private void PaintRail()
     {
+        const double iconSize = 32;
+        const double iconInset = (CollapsedRailWidth - iconSize) / 2;
+        const double buttonInset = 6;
+        const double contentInset = iconInset - buttonInset;
         railItems.Children.Clear();
         var mark = Card(Icon("network", 20, "nav-ink"), 6);
-        mark.Width = mark.Height = 32;
+        mark.Width = mark.Height = iconSize;
         mark.CornerRadius = new CornerRadius(9);
         mark.BorderThickness = new Thickness(0);
         Paint(mark, Border.BackgroundProperty, "nav-mark");
-        var team = Stack(Text("工作区", 11, "nav-muted"), Text(identity!.Team, 14, "text", true));
+        var team = Text(vm.PersonalClient != null ? vm.SourceLabel : identity!.Team, 14, "nav-ink", true);
+        team.TextWrapping = TextWrapping.NoWrap;
+        team.TextTrimming = TextTrimming.CharacterEllipsis;
         team.Margin = new Thickness(9, 0, 0, 0);
-        var identityBar = Bar(mark, team);
+        var identityBar = new DockPanel { ToolTip = identity!.Team };
+        identityBar.Children.Add(mark);
+        identityBar.Children.Add(team);
         team.Visibility = collapsed ? Visibility.Collapsed : Visibility.Visible;
-        identityBar.Margin = new Thickness(collapsed ? 10 : 12, 19, 4, 17);
+        identityBar.Margin = new Thickness(iconInset, 16, 0, 14);
         railItems.Children.Add(identityBar);
         foreach (var group in Menu.GroupBy(x => x.Group))
         {
@@ -216,20 +271,29 @@ public partial class MainView
                 btn.SetBinding(ButtonBase.CommandProperty, nameof(vm.Navigate));
                 btn.CommandParameter = entry.Name;
                 btn.MinHeight = 39;
-                btn.Margin = new Thickness(collapsed ? 5 : 8, 2, 4, 2);
-                btn.Padding = new Thickness(3, 1, 3, 1);
-                btn.HorizontalContentAlignment = HorizontalAlignment.Left;
+                btn.Margin = new Thickness(buttonInset, 2, buttonInset, 2);
+                btn.Padding = new Thickness(contentInset, 1, collapsed ? 0 : contentInset, 1);
+                btn.HorizontalContentAlignment = collapsed ? HorizontalAlignment.Left : HorizontalAlignment.Stretch;
                 btn.BorderThickness = new Thickness(0);
                 Paint(btn, Control.BackgroundProperty, active ? "nav-wash" : "nav-paper");
-                var icon = Card(Icon(entry.Icon, 17, active ? "nav-on-key" : "nav-ink"), 5);
-                icon.Width = 32;
-                icon.Height = 32;
+                var icon = Card(Icon(entry.Icon, 18, active ? "nav-on-key" : "nav-ink"), 5);
+                icon.Width = icon.Height = iconSize;
                 icon.BorderThickness = new Thickness(0);
                 Paint(icon, Border.BackgroundProperty, active ? "nav-key" : "nav-paper");
                 icon.CornerRadius = new CornerRadius(8);
-                var name = Text(entry.Name, 13, active ? "nav-key" : "nav-ink", active);
-                name.Margin = new Thickness(9, 0, 0, 0);
-                btn.Content = collapsed ? (object)icon : Bar(icon, name);
+                if (collapsed)
+                    btn.Content = icon;
+                else
+                {
+                    var name = Text(entry.Name, 13, active ? "nav-key" : "nav-ink", active);
+                    name.Margin = new Thickness(9, 0, 0, 0);
+                    name.TextWrapping = TextWrapping.NoWrap;
+                    name.TextTrimming = TextTrimming.CharacterEllipsis;
+                    var row = new DockPanel();
+                    row.Children.Add(icon);
+                    row.Children.Add(name);
+                    btn.Content = row;
+                }
                 btn.ToolTip = entry.Name;
                 if (active)
                     AutomationProperties.SetItemStatus(btn, "当前页面");
@@ -241,21 +305,49 @@ public partial class MainView
             }
         }
         var account = Button("我的账号", Account);
-        int avatarSize = collapsed ? 32 : 36;
-        var avatar = Image("assets/account-avatar.png", avatarSize, avatarSize);
-        avatar.Clip = new EllipseGeometry(new Point(avatarSize / 2, avatarSize / 2), avatarSize / 2, avatarSize / 2);
-        var nameBlock = Stack(Text("我的账号", 13, "text", true), Text(vm.SourceLabel, 10, "nav-muted"));
+        FrameworkElement avatar;
+        if (vm.PersonalClient != null)
+        {
+            var person = Icon("account", 16, "nav-key");
+            person.HorizontalAlignment = HorizontalAlignment.Center;
+            var circle = Card(person, 0);
+            circle.CornerRadius = new CornerRadius(iconSize / 2);
+            circle.BorderThickness = new Thickness(0);
+            Paint(circle, Border.BackgroundProperty, "nav-wash");
+            avatar = circle;
+        }
+        else
+        {
+            avatar = Image("assets/account-avatar.png", iconSize, iconSize);
+            avatar.Clip = new EllipseGeometry(new Point(iconSize / 2, iconSize / 2), iconSize / 2, iconSize / 2);
+        }
+        avatar.Width = avatar.Height = iconSize;
+        var actor = Text(identity.Name.Split('\\').Last(), 13, "text", true);
+        actor.TextWrapping = TextWrapping.NoWrap;
+        actor.TextTrimming = TextTrimming.CharacterEllipsis;
+        var nameBlock = Stack(actor, Text("我的账号", 11, "nav-muted"));
         nameBlock.Margin = new Thickness(7, 0, 0, 0);
+        nameBlock.VerticalAlignment = VerticalAlignment.Center;
         account.MinHeight = 50;
-        account.Margin = new Thickness(7, 4, 5, 9);
-        account.Padding = new Thickness(5, 2, 6, 2);
-        account.HorizontalContentAlignment = HorizontalAlignment.Stretch;
+        account.Margin = new Thickness(buttonInset, 4, buttonInset, 9);
+        account.Padding = new Thickness(contentInset, 2, collapsed ? 0 : contentInset, 2);
+        account.HorizontalContentAlignment = collapsed ? HorizontalAlignment.Left : HorizontalAlignment.Stretch;
         account.BorderThickness = new Thickness(0);
-        Paint(account, Control.BackgroundProperty, "nav-wash");
-        account.Content = collapsed ? avatar : Ends(Bar(avatar, nameBlock), Icon("chevron-right", 13));
+        Paint(account, Control.BackgroundProperty, "nav-paper");
+        if (collapsed)
+            account.Content = avatar;
+        else
+        {
+            var row = new DockPanel();
+            row.Children.Add(avatar);
+            row.Children.Add(nameBlock);
+            account.Content = Ends(row, Icon("chevron-right", 12));
+        }
         account.ToolTip = identity.Name + " · " + vm.SourceLabel + " · 项目管理";
         accountHost.HorizontalContentAlignment = HorizontalAlignment.Stretch;
-        accountHost.Content = account;
+        var footer = new Border { BorderThickness = new Thickness(0, 1, 0, 0), Child = account };
+        Paint(footer, Border.BorderBrushProperty, "nav-edge");
+        accountHost.Content = footer;
     }
     private async void ProjectChanged(object sender, SelectionChangedEventArgs e)
     {
@@ -309,8 +401,9 @@ public partial class MainView
     }
     private void Back()
     {
-        if (!history.TryPop(out var p))
+        if (history.Count == 0)
             return;
+        var p = history.Pop();
         pageTitle = p.Title;
         body.Content = p.Content;
         resume = p.Resume;
@@ -372,7 +465,7 @@ public partial class MainView
         if (paths.Count > 0)
         {
             var back = Link("‹", Back);
-            Named(back, "返回" + paths[^1].Title);
+            Named(back, "返回" + paths[paths.Count - 1].Title);
             crumbs.Children.Insert(0, back);
         }
     }
@@ -393,6 +486,7 @@ public partial class MainView
     }
     private async Task LeaveWorkspace()
     {
+        if (recordingPanel != null) await recordingPanel.FinishBeforeLeavingAsync();
         ++projectRequest;
         await vm.SignOutAsync();
         history.Clear();

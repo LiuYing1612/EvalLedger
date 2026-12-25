@@ -1,0 +1,47 @@
+<UserControl x:Class="EvalLedger.wpf.Views.ProjectStartView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:EvalLedger.wpf.Views">
+    <UserControl.Resources><local:IconGeometryConverter x:Key="IconGeometry"/></UserControl.Resources>
+    <Border Background="{DynamicResource EvalLedger.Brush.surface}" BorderBrush="{DynamicResource EvalLedger.Brush.line}" BorderThickness="1" CornerRadius="10">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <Grid MinHeight="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
+                <StackPanel x:Name="Page" VerticalAlignment="Center" MaxWidth="1200" Margin="36">
+                    <TextBlock Text="{Binding ProjectName}" ToolTip="{Binding ProjectName}" TextTrimming="CharacterEllipsis" FontSize="30" FontWeight="SemiBold" Margin="0,0,0,20"/>
+                    <Border Background="{DynamicResource EvalLedger.Brush.login-cover}" CornerRadius="12">
+                        <Grid x:Name="Hero" Margin="36,26">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="3*"/><ColumnDefinition x:Name="ArtColumn" Width="2*"/></Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center" Margin="0,12">
+                                <TextBlock x:Name="Prompt" Text="记录第一份评测快照" TextWrapping="Wrap" Foreground="#F4F8F0" FontSize="34" FontWeight="SemiBold"/>
+                                <TextBlock Text="登记 Batch 作业的进度和评分，或导入已有快照。" Foreground="#C5DCD1" FontSize="15" TextWrapping="Wrap" Margin="0,12,0,22"/>
+                                <WrapPanel>
+                                    <Button Content="登记快照" Command="{Binding Register}" AutomationProperties.Name="登记快照" FontWeight="SemiBold" Background="#EFF5E7" Foreground="#163D34" BorderBrush="#EFF5E7" Padding="18,5" MinHeight="38" Margin="0,0,10,6"/>
+                                    <Button Content="导入快照" Command="{Binding Import}" AutomationProperties.Name="导入快照" Background="Transparent" Foreground="#F4F8F0" BorderBrush="#73958A" Padding="18,5" MinHeight="38" Margin="0,0,0,6"/>
+                                </WrapPanel>
+                            </StackPanel>
+                            <Image x:Name="CoverArt" Grid.Column="1" Source="../UI/wpf/login-print.png" Stretch="Uniform" Height="212" HorizontalAlignment="Right" IsHitTestVisible="False"/>
+                        </Grid>
+                    </Border>
+                    <ItemsControl ItemsSource="{Binding Destinations}" Margin="-5,16,-5,0">
+                        <ItemsControl.Style><Style TargetType="ItemsControl">
+                            <Setter Property="ItemsPanel"><Setter.Value><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></Setter.Value></Setter>
+                            <Style.Triggers><DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="Compact">
+                                <Setter Property="ItemsPanel"><Setter.Value><ItemsPanelTemplate><UniformGrid Columns="1"/></ItemsPanelTemplate></Setter.Value></Setter>
+                            </DataTrigger></Style.Triggers>
+                        </Style></ItemsControl.Style>
+                        <ItemsControl.ItemTemplate><DataTemplate>
+                            <Button Command="{Binding DataContext.Navigate, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding Name}"
+                                    AutomationProperties.Name="{Binding Name, StringFormat=打开{0}}" HorizontalContentAlignment="Stretch" Margin="5" Padding="16,14"
+                                    Background="{DynamicResource EvalLedger.Brush.nav-paper}" BorderBrush="{DynamicResource EvalLedger.Brush.nav-edge}">
+                                <DockPanel LastChildFill="True">
+                                    <Path DockPanel.Dock="Right" Data="{StaticResource EvalLedger.Icon.chevron-right}" Width="7" Height="12" VerticalAlignment="Center" Stretch="Fill" StrokeThickness="1.5" Stroke="{DynamicResource EvalLedger.Brush.nav-muted}"/>
+                                    <Path Data="{Binding Glyph, Converter={StaticResource IconGeometry}}" Width="21" Height="21" Margin="0,0,12,0" VerticalAlignment="Center" Stretch="Uniform" StrokeThickness="1.5" Stroke="{DynamicResource EvalLedger.Brush.nav-key}"/>
+                                    <StackPanel><TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold"/><TextBlock Text="{Binding Summary}" Foreground="{DynamicResource EvalLedger.Brush.muted}" Margin="0,3,0,0"/></StackPanel>
+                                </DockPanel>
+                            </Button>
+                        </DataTemplate></ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+    </Border>
+</UserControl>
